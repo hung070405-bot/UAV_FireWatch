@@ -1,0 +1,7 @@
+# Optional. Install in a separate environment if GPU/CUDA versions differ.
+-r requirements.txt
+ultralytics>=8.3,<9
+onnx>=1.16
+# Windows GPU (DirectX 12 / RTX): pip install onnxruntime-directml
+# Linux NVIDIA GPU (CUDA):        pip install onnxruntime-gpu
+# CPU-only fallback:              pip install onnxruntime

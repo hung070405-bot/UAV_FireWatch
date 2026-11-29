@@ -1,0 +1,255 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 1060" width="1560" height="1060" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <filter id="softShadow" x="-3%" y="-3%" width="106%" height="108%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+    <filter id="cardShadow" x="-3%" y="-3%" width="106%" height="108%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.09"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0f172a"/>
+    </marker>
+    <marker id="arrowBack" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 9 1.5 L 0 5 L 9 8.5 z" fill="#0f172a"/>
+    </marker>
+  </defs>
+
+  <!-- Clean Canvas -->
+  <rect width="1560" height="1060" fill="#ffffff"/>
+
+  <!-- ==================== OUTER CORE CONTAINER ==================== -->
+  <rect x="235" y="45" width="1285" height="565" rx="8" fill="#fcfcfd" stroke="#1e293b" stroke-width="2" stroke-dasharray="7,5" filter="url(#softShadow)"/>
+  <text x="1500" y="575" text-anchor="end" font-size="16" font-weight="800" fill="#0f172a">UAV-FireWatch</text>
+  <text x="1500" y="595" text-anchor="end" font-size="12" font-weight="600" fill="#475569">UAV Fire &amp; Smoke Detection System</text>
+
+  <!-- ==================== 1. OPERATOR (LEFT) ==================== -->
+  <g transform="translate(75, 200)">
+    <text x="35" y="0" text-anchor="middle" font-size="22">💻 ⚙️</text>
+    <circle cx="35" cy="30" r="14" fill="none" stroke="#0f172a" stroke-width="2.6"/>
+    <line x1="35" y1="44" x2="35" y2="88" stroke="#0f172a" stroke-width="2.6"/>
+    <line x1="10" y1="58" x2="60" y2="58" stroke="#0f172a" stroke-width="2.6"/>
+    <line x1="35" y1="88" x2="16" y2="124" stroke="#0f172a" stroke-width="2.6"/>
+    <line x1="35" y1="88" x2="54" y2="124" stroke="#0f172a" stroke-width="2.6"/>
+    <text x="35" y="152" text-anchor="middle" font-size="14.5" font-weight="800" fill="#0f172a">Người vận hành</text>
+    <text x="35" y="172" text-anchor="middle" font-size="14.5" font-weight="800" fill="#0f172a">/ Kỹ thuật viên</text>
+  </g>
+
+  <!-- Step 1 Arrow and Badge lifted above line so zero cut-through -->
+  <circle cx="210" cy="200" r="15" fill="#0f172a"/>
+  <text x="210" y="205" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">1</text>
+  <text x="210" y="228" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Yêu cầu, cấu hình,</text>
+  <text x="210" y="244" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">theo dõi</text>
+  <line x1="150" y1="270" x2="278" y2="270" stroke="#0f172a" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- ==================== 2. UI VERTICAL PILL ==================== -->
+  <rect x="284" y="95" width="68" height="465" rx="34" fill="#e2e8f0" stroke="#475569" stroke-width="2" filter="url(#cardShadow)"/>
+  <circle cx="318" cy="65" r="15" fill="#0f172a"/>
+  <text x="318" y="70" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">2</text>
+  <g transform="translate(318, 335) rotate(-90)">
+    <text x="0" y="-6" text-anchor="middle" font-size="15" font-weight="800" fill="#0f172a">Giao diện người dùng</text>
+    <text x="0" y="14" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">Web Dashboard · Cửa sổ Trực tiếp</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="352" y1="310" x2="402" y2="310" stroke="#0f172a" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- ==================== 3. CONFIG & ENGINE CONTROLLER PILL ==================== -->
+  <rect x="406" y="65" width="68" height="495" rx="34" fill="#e2e8f0" stroke="#475569" stroke-width="2" filter="url(#cardShadow)"/>
+  <circle cx="440" cy="35" r="15" fill="#0f172a"/>
+  <text x="440" y="40" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">3</text>
+  <g transform="translate(440, 315) rotate(-90)">
+    <text x="0" y="-6" text-anchor="middle" font-size="15" font-weight="800" fill="#0f172a">Cấu hình &amp; Điều khiển</text>
+    <text x="0" y="14" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">Flask API (app.py) · engine.py</text>
+  </g>
+
+  <!-- Connectors from Pillar 3 into Central Stack Boxes -->
+  <path d="M 474,310 H 498 V 118 H 520" fill="none" stroke="#0f172a" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 474,310 H 520" fill="none" stroke="#0f172a" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 474,310 H 498 V 378 H 520" fill="none" stroke="#0f172a" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 474,310 H 498 V 508 H 520" fill="none" stroke="#0f172a" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- ==================== MIDDLE PROCESSING STACK (4 -> 7) ==================== -->
+  <!-- 4. Video Acquisition Box -->
+  <rect x="524" y="65" width="496" height="112" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="2" filter="url(#cardShadow)"/>
+  <circle cx="495" cy="110" r="15" fill="#0f172a"/>
+  <text x="495" y="115" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">4</text>
+  <text x="1005" y="162" text-anchor="end" font-size="13" font-weight="800" fill="#0f172a">Thu nhận video</text>
+
+  <!-- Blue Cards inside 4 -->
+  <rect x="544" y="80" width="214" height="62" rx="8" fill="#6ba4d9" stroke="#487ba8" stroke-width="1.8" filter="url(#cardShadow)"/>
+  <text x="651" y="105" text-anchor="middle" font-size="14.5" font-weight="800" fill="#ffffff">VideoSource</text>
+  <text x="651" y="125" text-anchor="middle" font-size="11" font-weight="600" fill="#f0f7ff">đa nguồn: tự kết nối lại</text>
+
+  <rect x="774" y="80" width="226" height="62" rx="8" fill="#6ba4d9" stroke="#487ba8" stroke-width="1.8" filter="url(#cardShadow)"/>
+  <text x="887" y="105" text-anchor="middle" font-size="14.5" font-weight="800" fill="#ffffff">Bộ đệm</text>
+  <text x="887" y="125" text-anchor="middle" font-size="11" font-weight="600" fill="#f0f7ff">khung hình mới nhất</text>
+
+  <!-- Arrow 4 -> 5 -->
+  <line x1="772" y1="177" x2="772" y2="193" stroke="#0f172a" stroke-width="2.4" marker-end="url(#arrow)"/>
+
+  <!-- 5. Detection Box (AI & Color) -->
+  <rect x="524" y="195" width="496" height="112" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="2" filter="url(#cardShadow)"/>
+  <circle cx="495" cy="240" r="15" fill="#0f172a"/>
+  <text x="495" y="245" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">5</text>
+  <text x="1005" y="292" text-anchor="end" font-size="13" font-weight="800" fill="#0f172a">Phát hiện đối tượng (AI)</text>
+
+  <!-- Red Cards inside 5 -->
+  <rect x="544" y="210" width="214" height="62" rx="8" fill="#cf5a53" stroke="#a63d36" stroke-width="1.8" filter="url(#cardShadow)"/>
+  <text x="651" y="235" text-anchor="middle" font-size="14.5" font-weight="800" fill="#ffffff">ColorDetector</text>
+  <text x="651" y="255" text-anchor="middle" font-size="11" font-weight="600" fill="#fff5f5">Lọc màu nóng HSV + Morphology</text>
+
+  <rect x="774" y="210" width="226" height="62" rx="8" fill="#cf5a53" stroke="#a63d36" stroke-width="1.8" filter="url(#cardShadow)"/>
+  <text x="887" y="235" text-anchor="middle" font-size="14.5" font-weight="800" fill="#ffffff">YoloDetector</text>
+  <text x="887" y="255" text-anchor="middle" font-size="11" font-weight="600" fill="#fff5f5">YOLO fire / smoke · best.pt</text>
+
+  <!-- Arrow 5 -> 6 -->
+  <line x1="772" y1="307" x2="772" y2="323" stroke="#0f172a" stroke-width="2.4" marker-end="url(#arrow)"/>
+
+  <!-- 6. Temporal Gate & Threat Assessment Box -->
+  <rect x="524" y="325" width="496" height="112" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="2" filter="url(#cardShadow)"/>
+  <circle cx="495" cy="370" r="15" fill="#0f172a"/>
+  <text x="495" y="375" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">6</text>
+  <text x="1005" y="422" text-anchor="end" font-size="13" font-weight="800" fill="#0f172a">Theo vết &amp; Đánh giá đe doạ</text>
+
+  <!-- Yellow/Gold Cards inside 6 -->
+  <rect x="544" y="340" width="214" height="62" rx="8" fill="#e5b14c" stroke="#b58428" stroke-width="1.8" filter="url(#cardShadow)"/>
+  <text x="651" y="365" text-anchor="middle" font-size="14.5" font-weight="800" fill="#ffffff">AlarmGate</text>
+  <text x="651" y="385" text-anchor="middle" font-size="11" font-weight="600" fill="#fffdfa">≥ 1.5s liên tục, cooldown 3s</text>
+
+  <rect x="774" y="340" width="226" height="62" rx="8" fill="#e5b14c" stroke="#b58428" stroke-width="1.8" filter="url(#cardShadow)"/>
+  <text x="887" y="365" text-anchor="middle" font-size="14.5" font-weight="800" fill="#ffffff">ThreatAssessor</text>
+  <text x="887" y="385" text-anchor="middle" font-size="11" font-weight="600" fill="#fffdfa">4 mức: an toàn đến báo động</text>
+
+  <!-- Arrow 6 -> 7 -->
+  <line x1="772" y1="437" x2="772" y2="453" stroke="#0f172a" stroke-width="2.4" marker-end="url(#arrow)"/>
+
+  <!-- 7. Alert & Storage Box -->
+  <rect x="524" y="455" width="496" height="112" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="2" filter="url(#cardShadow)"/>
+  <circle cx="495" cy="500" r="15" fill="#0f172a"/>
+  <text x="495" y="505" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">7</text>
+  <text x="1005" y="552" text-anchor="end" font-size="13" font-weight="800" fill="#0f172a">Cảnh báo &amp; Lưu trữ</text>
+
+  <!-- Green Cards inside 7 -->
+  <rect x="540" y="470" width="148" height="62" rx="8" fill="#6cb883" stroke="#488c5c" stroke-width="1.8" filter="url(#cardShadow)"/>
+  <text x="614" y="495" text-anchor="middle" font-size="13.5" font-weight="800" fill="#ffffff">AlertManager</text>
+  <text x="614" y="515" text-anchor="middle" font-size="10.5" font-weight="600" fill="#f2faf4">Chống trùng theo đợt</text>
+
+  <rect x="698" y="470" width="150" height="62" rx="8" fill="#6cb883" stroke="#488c5c" stroke-width="1.8" filter="url(#cardShadow)"/>
+  <text x="773" y="495" text-anchor="middle" font-size="13.5" font-weight="800" fill="#ffffff">EventDatabase</text>
+  <text x="773" y="515" text-anchor="middle" font-size="10.5" font-weight="600" fill="#f2faf4">SQLite (events.db)</text>
+
+  <rect x="858" y="470" width="144" height="62" rx="8" fill="#6cb883" stroke="#488c5c" stroke-width="1.8" filter="url(#cardShadow)"/>
+  <text x="930" y="495" text-anchor="middle" font-size="13.5" font-weight="800" fill="#ffffff">Ảnh bằng chứng</text>
+  <text x="930" y="515" text-anchor="middle" font-size="10.5" font-weight="600" fill="#f2faf4">snapshots / CSV</text>
+
+  <!-- ==================== 10. MONITORING & EVALUATION (RIGHT) ==================== -->
+  <rect x="1055" y="65" width="425" height="490" rx="10" fill="#ffffff" stroke="#1e293b" stroke-width="2" filter="url(#cardShadow)"/>
+  <circle cx="1030" cy="85" r="16" fill="#0f172a"/>
+  <text x="1030" y="91" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">10</text>
+  <text x="1267" y="93" text-anchor="middle" font-size="17" font-weight="800" fill="#0f172a">Giám sát &amp; Đánh giá</text>
+
+  <!-- Clean icons -->
+  <text x="1267" y="145" text-anchor="middle" font-size="28">📹  📊  🔔</text>
+  <g transform="translate(1085, 195)" font-size="13.5" font-weight="600" fill="#1e293b">
+    <text x="0" y="0">• Video trực tiếp (MJPEG)</text>
+    <text x="0" y="28">• Thống kê: tổng, nghiêm trọng, cao</text>
+    <text x="0" y="56">• Lịch sử cảnh báo kèm ảnh</text>
+    <text x="0" y="84">• FPS, số đối tượng đang thấy</text>
+  </g>
+
+  <!-- Sub-card Kết quả -->
+  <rect x="1095" y="380" width="345" height="120" rx="8" fill="#ffffff" stroke="#475569" stroke-width="1.8" stroke-dasharray="6,4"/>
+  <text x="1267" y="412" text-anchor="middle" font-size="15" font-weight="800" fill="#0f172a">Kết quả</text>
+  <text x="1267" y="442" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e293b">mAP50 lửa/khói · FPS · độ trễ ≤ 2 s</text>
+  <text x="1267" y="465" text-anchor="middle" font-size="11.5" font-weight="600" fill="#64748b">(Tối ưu hóa chạy thời gian thực trên Edge)</text>
+
+  <!-- Arrow from Core Box 5 into 10 -->
+  <line x1="1020" y1="250" x2="1055" y2="250" stroke="#0f172a" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- ==================== 8. COMMUNICATION CHANNEL (WARM BAR) ==================== -->
+  <rect x="235" y="630" width="1285" height="88" rx="8" fill="#f8e7cb" stroke="#cf9c53" stroke-width="2" filter="url(#cardShadow)"/>
+  <text x="252" y="666" font-size="14.5" font-weight="800" fill="#5c3808">Kênh</text>
+  <text x="252" y="688" font-size="14.5" font-weight="800" fill="#5c3808">truyền thông</text>
+  <circle cx="360" cy="674" r="16" fill="#0f172a"/>
+  <text x="360" y="679" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">8</text>
+
+  <!-- 4 Badges inside 8 -->
+  <rect x="405" y="647" width="195" height="54" rx="6" fill="#6c451b" stroke="#4a2c0d" stroke-width="1.5"/>
+  <text x="502" y="679" text-anchor="middle" font-size="13.5" font-weight="800" fill="#ffffff">RTSP / RTMP / UDP</text>
+
+  <rect x="650" y="647" width="205" height="54" rx="6" fill="#6c451b" stroke="#4a2c0d" stroke-width="1.5"/>
+  <text x="752" y="679" text-anchor="middle" font-size="13.5" font-weight="800" fill="#ffffff">Telegram Bot API</text>
+
+  <rect x="905" y="647" width="215" height="54" rx="6" fill="#6c451b" stroke="#4a2c0d" stroke-width="1.5"/>
+  <text x="1012" y="679" text-anchor="middle" font-size="13.5" font-weight="800" fill="#ffffff">REST API (Flask)</text>
+
+  <rect x="1170" y="647" width="205" height="54" rx="6" fill="#6c451b" stroke="#4a2c0d" stroke-width="1.5"/>
+  <text x="1272" y="679" text-anchor="middle" font-size="13.5" font-weight="800" fill="#ffffff">MJPEG stream</text>
+
+  <!-- Bidirectional arrows between Core and Comm 8 -->
+  <line x1="502" y1="630" x2="502" y2="610" stroke="#0f172a" stroke-width="2.2" marker-start="url(#arrowBack)" marker-end="url(#arrow)"/>
+  <line x1="752" y1="630" x2="752" y2="610" stroke="#0f172a" stroke-width="2.2" marker-start="url(#arrowBack)" marker-end="url(#arrow)"/>
+  <line x1="1012" y1="630" x2="1012" y2="610" stroke="#0f172a" stroke-width="2.2" marker-start="url(#arrowBack)" marker-end="url(#arrow)"/>
+  <line x1="1272" y1="630" x2="1272" y2="555" stroke="#0f172a" stroke-width="2.2" marker-start="url(#arrowBack)" marker-end="url(#arrow)"/>
+
+  <!-- ==================== 9. UAV & EXTERNAL PLATFORMS (BOTTOM) ==================== -->
+  <rect x="235" y="760" width="1285" height="235" rx="8" fill="#e9ddf4" stroke="#ab8bd1" stroke-width="2" filter="url(#cardShadow)"/>
+  <circle cx="265" cy="790" r="16" fill="#0f172a"/>
+  <text x="265" y="795" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">9</text>
+  <text x="1500" y="975" text-anchor="end" font-size="15" font-weight="800" fill="#442168">UAV &amp; Nền tảng bên ngoài</text>
+
+  <!-- 5 Device Cards inside 9 -->
+  <g transform="translate(315, 780)">
+    <rect width="185" height="85" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <text x="92" y="32" text-anchor="middle" font-size="22">🚁</text>
+    <text x="92" y="55" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">DJI Mini/Air</text>
+    <text x="92" y="74" text-anchor="middle" font-size="11.5" font-weight="600" fill="#64748b">RTMP</text>
+  </g>
+
+  <g transform="translate(550, 780)">
+    <rect width="195" height="85" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <text x="97" y="32" text-anchor="middle" font-size="22">📷</text>
+    <text x="97" y="55" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">Camera IP gắn UAV</text>
+    <text x="97" y="74" text-anchor="middle" font-size="11.5" font-weight="600" fill="#64748b">RTSP</text>
+  </g>
+
+  <g transform="translate(795, 780)">
+    <rect width="185" height="85" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <text x="92" y="32" text-anchor="middle" font-size="22">🛸</text>
+    <text x="92" y="55" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">DJI Tello</text>
+    <text x="92" y="74" text-anchor="middle" font-size="11.5" font-weight="600" fill="#64748b">UDP</text>
+  </g>
+
+  <g transform="translate(1030, 780)">
+    <rect width="185" height="85" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <text x="92" y="32" text-anchor="middle" font-size="22">📡</text>
+    <text x="92" y="55" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">Bộ thu FPV</text>
+    <text x="92" y="74" text-anchor="middle" font-size="11.5" font-weight="600" fill="#64748b">capture card</text>
+  </g>
+
+  <g transform="translate(1265, 780)">
+    <rect width="185" height="85" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <text x="92" y="32" text-anchor="middle" font-size="22">✈️</text>
+    <text x="92" y="55" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">Telegram</text>
+    <text x="92" y="74" text-anchor="middle" font-size="11.5" font-weight="600" fill="#64748b">nhóm chỉ huy</text>
+  </g>
+
+  <!-- Purple Sub-bar: UAV 1, UAV 2 ... UAV n -->
+  <rect x="315" y="890" width="1135" height="52" rx="8" fill="#7d5494" stroke="#5b396f" stroke-width="1.8" filter="url(#cardShadow)"/>
+  <rect x="355" y="899" width="185" height="34" rx="6" fill="#ffffff"/>
+  <text x="447" y="921" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">UAV 1</text>
+
+  <rect x="600" y="899" width="185" height="34" rx="6" fill="#ffffff"/>
+  <text x="692" y="921" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">UAV 2</text>
+
+  <text x="1005" y="922" text-anchor="middle" font-size="20" font-weight="800" fill="#ffffff" letter-spacing="4">...........................................................................</text>
+
+  <rect x="1225" y="899" width="185" height="34" rx="6" fill="#ffffff"/>
+  <text x="1317" y="921" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">UAV n</text>
+
+  <!-- Bidirectional arrows between Comm 8 and Layer 9 -->
+  <line x1="502" y1="760" x2="502" y2="718" stroke="#0f172a" stroke-width="2.2" marker-start="url(#arrowBack)" marker-end="url(#arrow)"/>
+  <line x1="752" y1="760" x2="752" y2="718" stroke="#0f172a" stroke-width="2.2" marker-start="url(#arrowBack)" marker-end="url(#arrow)"/>
+  <line x1="1012" y1="760" x2="1012" y2="718" stroke="#0f172a" stroke-width="2.2" marker-start="url(#arrowBack)" marker-end="url(#arrow)"/>
+  <line x1="1272" y1="760" x2="1272" y2="718" stroke="#0f172a" stroke-width="2.2" marker-start="url(#arrowBack)" marker-end="url(#arrow)"/>
+</svg>

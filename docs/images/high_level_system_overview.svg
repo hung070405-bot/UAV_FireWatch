@@ -1,0 +1,254 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f8fafc"/>
+    </linearGradient>
+    <linearGradient id="barGray" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#e2e8f0"/>
+      <stop offset="50%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+    <linearGradient id="blueBox" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#dbeafe"/>
+      <stop offset="100%" stop-color="#bfdbfe"/>
+    </linearGradient>
+    <linearGradient id="blueInner" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#93c5fd"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+    <linearGradient id="orangeBox" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffedd5"/>
+      <stop offset="100%" stop-color="#fed7aa"/>
+    </linearGradient>
+    <linearGradient id="orangeInner" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#9a3412"/>
+    </linearGradient>
+    <linearGradient id="greenBox" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#dcfce7"/>
+      <stop offset="100%" stop-color="#bbf7d0"/>
+    </linearGradient>
+    <linearGradient id="greenInner" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4d7c0f"/>
+      <stop offset="100%" stop-color="#14532d"/>
+    </linearGradient>
+    <linearGradient id="evalGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f1f5f9"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+    <linearGradient id="commGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e7e5e4"/>
+      <stop offset="100%" stop-color="#d6d3d1"/>
+    </linearGradient>
+    <linearGradient id="purpleGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ede9fe"/>
+      <stop offset="100%" stop-color="#ddd6fe"/>
+    </linearGradient>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e293b"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="760" fill="url(#bgGrad)"/>
+
+  <!-- Title -->
+  <text x="600" y="34" text-anchor="middle" font-size="22" font-weight="800" fill="#0f172a">
+    High-Level System Overview — Hệ thống Phát hiện Báo cháy UAV FireWatch
+  </text>
+
+  <!-- Outer Dashed Box (UAV-FireWatch Core System) -->
+  <rect x="305" y="52" width="860" height="390" rx="6" fill="#f1f5f9" stroke="#334155" stroke-width="2" stroke-dasharray="6,4" filter="url(#shadow)"/>
+  <text x="1148" y="432" text-anchor="end" font-size="16" font-weight="800" fill="#0f172a">UAV-FireWatch Core</text>
+
+  <!-- 1. Operator & Technician Icon (Left) -->
+  <g transform="translate(28, 165)">
+    <!-- Code/Config badge -->
+    <rect x="18" y="0" width="44" height="30" rx="4" fill="#0f172a"/>
+    <text x="40" y="20" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">&lt;/&gt;</text>
+    <!-- Gear icon -->
+    <circle cx="85" cy="18" r="11" fill="none" stroke="#0f172a" stroke-width="4" stroke-dasharray="5,3"/>
+    <circle cx="85" cy="18" r="4" fill="#0f172a"/>
+    <!-- Person head & shoulders -->
+    <circle cx="55" cy="48" r="14" fill="#0f172a"/>
+    <path d="M25,86 C25,66 85,66 85,86 Z" fill="#0f172a"/>
+    <!-- Laptop -->
+    <rect x="30" y="68" width="50" height="28" rx="3" fill="#1e293b" stroke="#fff" stroke-width="2"/>
+    <circle cx="55" cy="82" r="4" fill="#fff"/>
+    <rect x="20" y="96" width="70" height="6" rx="2" fill="#0f172a"/>
+    <text x="55" y="122" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">Người vận hành &amp;</text>
+    <text x="55" y="140" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">Kỹ thuật viên</text>
+    <text x="55" y="157" text-anchor="middle" font-size="11.5" fill="#475569">(Operators &amp; Techs)</text>
+  </g>
+
+  <!-- Arrow 1: Requirements / Config -->
+  <line x1="142" y1="225" x2="322" y2="225" stroke="#1e293b" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <circle cx="222" cy="176" r="16" fill="#0f172a" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="222" y="181" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">1</text>
+  <text x="222" y="210" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Cấu hình &amp; Yêu cầu</text>
+  <text x="222" y="244" text-anchor="middle" font-size="11.5" fill="#334155">(Nguồn, Ngưỡng, Chế độ)</text>
+
+  <!-- 2. User Interface Vertical Bar -->
+  <rect x="326" y="102" width="52" height="245" rx="8" fill="url(#barGray)" stroke="#334155" stroke-width="1.8" filter="url(#shadow)"/>
+  <circle cx="352" cy="130" r="16" fill="#0f172a" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="352" y="135" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">2</text>
+  <text x="357" y="245" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a" transform="rotate(-90, 357, 245)">Giao diện Web (UI)</text>
+
+  <!-- Arrow from UI (2) to Controller (3) -->
+  <line x1="378" y1="225" x2="418" y2="225" stroke="#1e293b" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- 3. Engine & Controller Pillar (Flask + Engine Worker) -->
+  <rect x="422" y="68" width="54" height="315" rx="8" fill="url(#barGray)" stroke="#334155" stroke-width="1.8" filter="url(#shadow)"/>
+  <circle cx="449" cy="96" r="16" fill="#0f172a" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="449" y="101" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">3</text>
+  <text x="454" y="238" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a" transform="rotate(-90, 454, 238)">Flask API &amp; Engine Worker</text>
+
+  <!-- Dark background frame grouping 4 & 5 (like reference image) -->
+  <rect x="556" y="64" width="368" height="236" fill="#334155" stroke="#1e293b" stroke-width="2" filter="url(#shadow)"/>
+
+  <!-- 4. Fire/Smoke Detection System (Top Box) -->
+  <rect x="564" y="72" width="352" height="114" fill="url(#blueBox)" stroke="#1e3a8a" stroke-width="1.5"/>
+  <rect x="615" y="84" width="135" height="52" rx="8" fill="url(#blueInner)" stroke="#1e3a8a" stroke-width="1.5"/>
+  <text x="682" y="107" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">ColorDetector</text>
+  <text x="682" y="125" text-anchor="middle" font-size="11" fill="#eff6ff">(Lọc màu nóng HSV)</text>
+
+  <rect x="764" y="84" width="140" height="52" rx="8" fill="url(#blueInner)" stroke="#1e3a8a" stroke-width="1.5"/>
+  <text x="834" y="107" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">YoloDetector</text>
+  <text x="834" y="125" text-anchor="middle" font-size="11" fill="#eff6ff">(YOLO fire / smoke)</text>
+
+  <circle cx="590" cy="154" r="16" fill="#0f172a" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="590" y="159" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">4</text>
+  <text x="762" y="172" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">Hệ thống Phát hiện Cháy / Khói (detector.py)</text>
+
+  <!-- 5. AlarmGate State Transition Model (Middle Box) -->
+  <rect x="564" y="196" width="352" height="96" fill="url(#orangeBox)" stroke="#7c2d12" stroke-width="1.5"/>
+  <rect x="605" y="206" width="295" height="44" rx="7" fill="url(#orangeInner)" stroke="#431407" stroke-width="1.5"/>
+  <text x="752" y="226" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Bộ lọc Thời gian AlarmGate (T=1.5s, C=3.0s)</text>
+  <text x="752" y="243" text-anchor="middle" font-size="11" fill="#ffedd5">MONITORING → SUSPECT → ALERT</text>
+
+  <circle cx="590" cy="268" r="16" fill="#0f172a" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="590" y="273" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">5</text>
+  <text x="762" y="281" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">Mô hình Chuyển tiếp Trạng thái Cảnh báo</text>
+
+  <!-- 6. Video Acquisition & Synthetic Generator (Bottom Green Box) -->
+  <rect x="556" y="322" width="368" height="102" fill="url(#greenBox)" stroke="#14532d" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="610" y="338" width="265" height="44" rx="7" fill="url(#greenInner)" stroke="#052e16" stroke-width="1.5"/>
+  <text x="742" y="358" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Thu nhận Video &amp; Bộ tạo Cảnh Demo</text>
+  <text x="742" y="375" text-anchor="middle" font-size="11" fill="#dcfce7">(OpenCV Capture / demo.py / Resize 960px)</text>
+
+  <circle cx="590" cy="400" r="16" fill="#0f172a" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="590" y="405" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">6</text>
+  <text x="768" y="414" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">Tạo &amp; Xử lý Luồng Khung hình (engine.py)</text>
+
+  <!-- Internal routing arrows between 2, 3, 4, 5, 6 -->
+  <path d="M 476 244 L 515 244 L 515 112 L 554 112" fill="none" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="476" y1="244" x2="554" y2="244" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 515 244 L 515 352 L 554 352" fill="none" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="556" y1="378" x2="478" y2="378" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M 352 347 L 352 408 L 554 408" fill="none" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="720" y1="292" x2="720" y2="336" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- 9. Performance Evaluation & Results Box (Right) -->
+  <rect x="948" y="96" width="196" height="295" rx="22" fill="url(#evalGrad)" stroke="#334155" stroke-width="1.8" filter="url(#shadow)"/>
+  <circle cx="980" cy="134" r="16" fill="#0f172a" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="980" y="139" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">9</text>
+  <text x="1062" y="128" text-anchor="middle" font-size="15" font-weight="800" fill="#0f172a">Đánh giá</text>
+  <text x="1062" y="148" text-anchor="middle" font-size="15" font-weight="800" fill="#0f172a">Hiệu năng</text>
+  <text x="1055" y="166" text-anchor="middle" font-size="11.5" fill="#334155">(FPS, Score, evaluate.py)</text>
+
+  <!-- Analytics Icon in 9 -->
+  <g transform="translate(1012, 184)">
+    <circle cx="14" cy="14" r="8" fill="none" stroke="#0f172a" stroke-width="3" stroke-dasharray="4,2"/>
+    <circle cx="14" cy="14" r="3" fill="#0f172a"/>
+    <polyline points="8,42 26,28 42,34 62,14" fill="none" stroke="#0f172a" stroke-width="3.5"/>
+    <circle cx="8" cy="42" r="3.5" fill="#0f172a"/>
+    <circle cx="26" cy="28" r="3.5" fill="#0f172a"/>
+    <circle cx="42" cy="34" r="3.5" fill="#0f172a"/>
+    <circle cx="62" cy="14" r="3.5" fill="#0f172a"/>
+    <rect x="6" y="52" width="10" height="18" fill="#0f172a"/>
+    <rect x="22" y="42" width="10" height="28" fill="#0f172a"/>
+    <rect x="38" y="47" width="10" height="23" fill="#0f172a"/>
+    <rect x="54" y="30" width="10" height="40" fill="#0f172a"/>
+  </g>
+
+  <!-- Results sub-box -->
+  <rect x="968" y="294" width="156" height="66" rx="8" fill="#ffffff" stroke="#0f172a" stroke-width="1.8" stroke-dasharray="5,3"/>
+  <text x="1046" y="322" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">Kết quả &amp; Báo cáo</text>
+  <text x="1046" y="342" text-anchor="middle" font-size="11.5" fill="#334155">(Ảnh, Trạng thái, CSV)</text>
+
+  <!-- Arrows between Core (top) and Communication Channel (7) -->
+  <line x1="418" y1="442" x2="418" y2="486" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="460" y1="488" x2="460" y2="444" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <line x1="725" y1="442" x2="725" y2="486" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="770" y1="488" x2="770" y2="444" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <line x1="990" y1="442" x2="990" y2="486" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1035" y1="488" x2="1035" y2="444" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- 7. Communication Channel Bar -->
+  <rect x="305" y="490" width="860" height="68" rx="12" fill="url(#commGrad)" stroke="#475569" stroke-width="1.8" filter="url(#shadow)"/>
+  <text x="390" y="520" text-anchor="middle" font-size="14.5" font-weight="800" fill="#0f172a">Kênh Giao tiếp &amp;</text>
+  <text x="390" y="540" text-anchor="middle" font-size="14.5" font-weight="800" fill="#0f172a">Truyền tải Dữ liệu</text>
+  <circle cx="490" cy="524" r="16" fill="#0f172a" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="490" y="529" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">7</text>
+
+  <rect x="545" y="505" width="160" height="38" rx="4" fill="#78350f"/>
+  <text x="625" y="529" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff">REST API (/api/*)</text>
+
+  <rect x="725" y="505" width="185" height="38" rx="4" fill="#78350f"/>
+  <text x="817" y="529" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff">MJPEG Polling (/api/frame)</text>
+
+  <rect x="930" y="505" width="210" height="38" rx="4" fill="#78350f"/>
+  <text x="1035" y="529" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff">RTSP / HTTP / USB Capture</text>
+
+  <!-- Arrows between Communication Channel (7) and Data/Platform Layer (8) -->
+  <line x1="418" y1="558" x2="418" y2="600" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="460" y1="602" x2="460" y2="560" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <line x1="725" y1="558" x2="725" y2="600" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="770" y1="602" x2="770" y2="560" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <line x1="990" y1="558" x2="990" y2="600" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1035" y1="602" x2="1035" y2="560" stroke="#1e293b" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- 8. Bottom Platform / Storage & Input Sources Layer -->
+  <polygon points="305,604 1135,604 1165,634 1165,742 305,742" fill="url(#purpleGrad)" stroke="#334155" stroke-width="2" filter="url(#shadow)"/>
+  <circle cx="338" cy="630" r="16" fill="#0f172a" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="338" y="635" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">8</text>
+
+  <!-- 4 Platform / Storage Badges inside 8 -->
+  <rect x="372" y="614" width="165" height="44" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="454" y="634" text-anchor="middle" font-size="13.5" font-weight="800" fill="#ea580c">Camera UAV / RTSP</text>
+  <text x="454" y="650" text-anchor="middle" font-size="11" fill="#475569">Luồng trực tiếp &amp; USB</text>
+
+  <rect x="556" y="614" width="175" height="44" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="643" y="634" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0284c7">Kho Video &amp; Demo</text>
+  <text x="643" y="650" text-anchor="middle" font-size="11" fill="#475569">data/uploads/ &amp; demo.py</text>
+
+  <rect x="750" y="614" width="175" height="44" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="837" y="634" text-anchor="middle" font-size="13.5" font-weight="800" fill="#2563eb">SQLite EventStore</text>
+  <text x="837" y="650" text-anchor="middle" font-size="11" fill="#475569">data/events.db (Bảng events)</text>
+
+  <rect x="945" y="614" width="185" height="44" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="1037" y="634" text-anchor="middle" font-size="13.5" font-weight="800" fill="#16a34a">Snapshots &amp; Báo cáo</text>
+  <text x="1037" y="650" text-anchor="middle" font-size="11" fill="#475569">data/snapshots/*.jpg &amp; CSV</text>
+
+  <!-- Purple inner bar -->
+  <rect x="325" y="668" width="810" height="46" rx="4" fill="#6b21a8" stroke="#4c1d95" stroke-width="1.5" stroke-dasharray="5,3"/>
+  <rect x="352" y="677" width="220" height="28" rx="6" fill="#ffffff"/>
+  <text x="462" y="696" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">Phiên giám sát 1 (Demo / Video)</text>
+
+  <text x="716" y="696" text-anchor="middle" font-size="16" font-weight="800" fill="#ffffff" letter-spacing="3">.................................</text>
+
+  <rect x="860" y="677" width="245" height="28" rx="6" fill="#ffffff"/>
+  <text x="982" y="696" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">Phiên giám sát n (UAV / Camera)</text>
+
+  <text x="1145" y="734" text-anchor="end" font-size="14.5" font-weight="800" fill="#0f172a">
+    Tầng Nguồn Dữ liệu, Lưu trữ Minh chứng &amp; Tích hợp (Data &amp; Storage Layer)
+  </text>
+</svg>

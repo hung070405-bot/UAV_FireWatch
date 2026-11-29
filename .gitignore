@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+data/uploads/
+data/snapshots/
+models/*.pt
+models/best_openvino_model/
+runs/
+sim/plugins/*.so
+.DS_Store
+Thumbs.db

@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="vi" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>FireWatch UAV — Đài Chỉ Huy Giám Sát Cháy Rừng</title>
+  <link rel="preload" href="/static/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#monitor">Chuyển đến nội dung chính</a>
+
+  <header class="topbar">
+    <a class="wordmark" href="#monitor" aria-label="FireWatch UAV, về đầu trang">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3c1.5 3.5 4.5 5.5 4.5 9.5a4.5 4.5 0 1 1-9 0c0-2.2 1.1-4.1 2.5-5.7.4 1.6 1.6 2.2 2 2.2 0-2.2-.3-4.1 0-6Z"/>
+      </svg>
+      <span>FireWatch</span>
+    </a>
+    <nav class="topnav" aria-label="Các khu vực của trang">
+      <a href="#monitor">Giám sát</a>
+      <a href="#tactical-map-section">Bản đồ</a>
+      <a href="#history">Nhật ký</a>
+      <a href="#guide">Vận hành</a>
+    </nav>
+    <p class="topnote tabular">Xử lý cục bộ · 127.0.0.1</p>
+  </header>
+
+  <main id="monitor">
+    <div class="page-head">
+      <h1>Giám sát cháy rừng từ UAV</h1>
+      <p id="liveNote" class="live-line"><span class="dot" aria-hidden="true"></span><span>Ảnh chờ · chưa giám sát</span></p>
+    </div>
+
+    <section class="kpi-strip" aria-label="Chỉ số tác chiến thời gian thực">
+      <article class="kpi-tile">
+        <span class="kpi-label">Trạng thái &amp; Rủi ro</span>
+        <div class="kpi-row">
+          <strong id="state" class="kpi-value">Chưa bắt đầu</strong>
+          <span id="riskBadge" class="risk-pill risk-low">Cấp 1 · An toàn</span>
+        </div>
+        <small id="stateHint" class="kpi-sub">Chọn nguồn rồi bắt đầu</small>
+      </article>
+
+      <article class="kpi-tile">
+        <span class="kpi-label">Tốc độ xử lý AI</span>
+        <div class="kpi-value tabular"><span id="fps">0</span> FPS</div>
+        <small id="detectorSummary" class="kpi-sub">Sẵn sàng kết nối</small>
+      </article>
+
+      <article class="kpi-tile">
+        <span class="kpi-label">Vùng nghi vấn</span>
+        <div class="kpi-value tabular"><span id="count">0</span> mục tiêu</div>
+        <small id="score" class="kpi-sub tabular">Chưa có phát hiện</small>
+      </article>
+
+      <article class="kpi-tile">
+        <span class="kpi-label">Định vị UAV &amp; Nhật ký</span>
+        <div id="uavCoords" class="kpi-value kpi-coords tabular">Chờ tín hiệu GPS</div>
+        <small id="uavFlight" class="kpi-sub tabular">Chưa có tín hiệu MAVLink</small>
+        <small class="kpi-sub tabular">Sự kiện: <strong id="eventCount">0</strong> · <span id="newCount">0 sự kiện chưa xác nhận</span></small>
+      </article>
+    </section>
+
+    <div class="tactical-stage">
+      <section class="viewer" aria-labelledby="video-heading">
+        <h2 id="video-heading" class="sr-only">Khung hình trực tiếp UAV</h2>
+        <div class="video-wrap">
+          <img id="video" src="/api/stream" alt="Khung hình giám sát trực tiếp từ nguồn video hoặc UAV">
+          <div class="video-footer">
+            <span id="detectorLabel">Sẵn sàng kết nối</span>
+            <span id="sourceLabel" class="source-tag">Chưa kết nối</span>
+            <span id="mediaTime" class="tabular">00:00</span>
+          </div>
+        </div>
+
+        <div class="viewer-bar">
+          <span class="viewer-meta tabular">Tỉ lệ khung 16:9 · Cập nhật liên tục</span>
+          <label class="sound-toggle" for="sound">
+            <input id="sound" name="sound" type="checkbox">
+            <span>Phát âm báo khi có cảnh báo mới</span>
+          </label>
+        </div>
+      </section>
+
+      <section id="tactical-map-section" class="map-panel" aria-labelledby="map-heading">
+        <div class="map-head">
+          <div>
+            <h2 id="map-heading">Bản đồ tác chiến GIS</h2>
+            <small id="fireGeoReadout" class="map-readout tabular">Chưa có điểm cháy chiếu xuống mặt đất</small>
+          </div>
+          <div class="map-tools">
+            <button type="button" id="mapLayerToggle" class="map-btn" aria-pressed="false">Vệ tinh</button>
+            <button type="button" id="mapFollowToggle" class="map-btn" aria-pressed="true">Theo dõi UAV</button>
+            <button type="button" id="mapClearPins" class="map-btn">Xóa ghim</button>
+          </div>
+        </div>
+
+        <div class="map-canvas-wrap">
+          <div id="tacticalMap" role="region" aria-label="Bản đồ tác chiến UAV và vị trí đám cháy"></div>
+        </div>
+
+        <div class="map-legend">
+          <div class="legend-items">
+            <span class="legend-item"><i class="swatch swatch-uav" aria-hidden="true"></i>UAV</span>
+            <span class="legend-item"><i class="swatch swatch-fov" aria-hidden="true"></i>Góc nhìn</span>
+            <span class="legend-item"><i class="swatch swatch-fire" aria-hidden="true"></i>Điểm lửa</span>
+            <span class="legend-item"><i class="swatch swatch-smoke" aria-hidden="true"></i>Điểm khói</span>
+            <span class="legend-item"><i class="swatch swatch-home" aria-hidden="true"></i>Căn cứ H</span>
+          </div>
+          <span id="uavMissionPill" class="mission-pill">Chế độ bay: Tuần tra tự động</span>
+        </div>
+      </section>
+    </div>
+
+    <div id="alarm" class="alarm" role="status" aria-live="polite" hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+        <path d="M12 9v4M12 17h.01"/>
+      </svg>
+      <div>
+        <b>Cần kiểm tra ngay</b>
+        <span>Dấu hiệu lửa hoặc khói đã duy trì vượt thời gian xác nhận. Đối chiếu vị trí trên bản đồ GIS và phân loại sự kiện bên dưới.</span>
+      </div>
+    </div>
+
+    <div id="error" role="alert" aria-live="assertive" class="error" hidden></div>
+
+    <section id="latestEventBar" class="latest-triage" aria-label="Xử lý nhanh cảnh báo mới nhất" hidden>
+      <img id="latestEventThumb" src="/api/frame" alt="Ảnh minh chứng sự kiện mới nhất">
+      <div class="latest-info">
+        <div class="latest-top">
+          <strong id="latestEventTitle">Sự kiện mới nhất</strong>
+          <span id="latestEventRisk" class="risk-pill risk-low">Cấp 1 · An toàn</span>
+        </div>
+        <p id="latestEventMeta" class="tabular">Chưa có tọa độ mặt đất</p>
+      </div>
+      <div class="latest-actions">
+        <button type="button" id="latestFocusMapBtn" class="secondary-inline" hidden>Xem trên bản đồ</button>
+        <button type="button" id="latestConfirmBtn" class="triage-confirm">Duyệt đúng</button>
+        <button type="button" id="latestFalseBtn" class="secondary-inline">Báo nhầm nhanh</button>
+      </div>
+    </section>
+
+    <section class="controls" aria-labelledby="controls-heading">
+      <div class="controls-head">
+        <h2 id="controls-heading">Thiết lập giám sát</h2>
+        <p class="help">Cảnh DEMO lặp mỗi 18 giây kèm lộ trình UAV Tây Nguyên giả lập; ngọn lửa xuất hiện từ giây 5 đến giây 12.</p>
+      </div>
+
+      <form id="settings" novalidate>
+        <div class="controls-grid">
+          <div class="field">
+            <label for="kind">Nguồn đầu vào</label>
+            <select id="kind" name="kind">
+              <option value="demo">Cảnh tổng hợp có sẵn · DEMO</option>
+              <option value="file">Tải video từ máy</option>
+              <option value="camera">Webcam hoặc camera USB</option>
+              <option value="stream">Luồng camera UAV · RTSP hoặc HTTP</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="mode">Bộ phát hiện</label>
+            <select id="mode" name="mode">
+              <option value="baseline">Đa đặc trưng · Lửa, nhiệt và khói</option>
+              <option value="yolo">YOLO + Đa đặc trưng · Mô hình AI lửa và khói</option>
+            </select>
+          </div>
+
+          <div id="baselineOptions" class="field">
+            <label for="minArea">Diện tích tối thiểu % khung hình</label>
+            <input id="minArea" name="minArea" class="tabular" type="number" inputmode="decimal" min="0.01" max="50" step="0.01" value="0.30">
+          </div>
+
+          <div class="two">
+            <div class="field">
+              <label for="confirm">Xác nhận sau · giây</label>
+              <input id="confirm" name="confirm" class="tabular" type="number" inputmode="decimal" min="0.2" max="15" step="0.1" value="1.5">
+            </div>
+            <div class="field">
+              <label for="clear">Hết dấu hiệu · giây</label>
+              <input id="clear" name="clear" class="tabular" type="number" inputmode="decimal" min="0.2" max="30" step="0.1" value="3.0">
+            </div>
+          </div>
+
+          <div id="fileOptions" class="field-group span-2" hidden>
+            <div class="field">
+              <label for="file">Tệp video MP4, AVI, MOV, MKV · tối đa 300 MB</label>
+              <input type="file" id="file" name="file" accept=".mp4,.avi,.mov,.mkv">
+            </div>
+            <small id="uploadState" class="field-hint" role="status" aria-live="polite">Chưa tải video</small>
+          </div>
+
+          <div id="cameraOptions" class="field-group" hidden>
+            <div class="field">
+              <label for="cameraIndex">Chỉ số thiết bị camera từ 0 đến 10</label>
+              <input type="number" id="cameraIndex" name="cameraIndex" inputmode="numeric" min="0" max="10" value="0">
+            </div>
+          </div>
+
+          <div id="streamOptions" class="field-group span-2" hidden>
+            <div class="field">
+              <label for="streamUrl">Địa chỉ luồng RTSP hoặc HTTP</label>
+              <input type="url" id="streamUrl" name="streamUrl" placeholder="http://127.0.0.1:8765/uav.mjpg" autocomplete="url">
+            </div>
+            <small class="field-hint">Nhập link RTSP hoặc HTTP của drone thật hoặc <code>http://127.0.0.1:8765/uav.mjpg</code> cho mô phỏng Gazebo 3D.</small>
+          </div>
+
+          <div id="yoloOptions" class="field-group span-2" hidden>
+            <div class="yolo-row">
+              <div class="field">
+                <label for="confidence">Ngưỡng độ tin cậy từ 0.05 đến 0.99</label>
+                <input id="confidence" name="confidence" class="tabular" type="number" inputmode="decimal" min="0.05" max="0.99" step="0.05" value="0.30">
+              </div>
+              <label class="sound-toggle" for="sahi">
+                <input id="sahi" name="sahi" type="checkbox">
+                <span>Quét chi tiết UAV bay cao · SAHI</span>
+              </label>
+            </div>
+            <small class="field-hint">Tự tăng tốc GPU DirectML hoặc ONNX từ <code>models/best.onnx</code> hoặc <code>models/best.pt</code>.</small>
+          </div>
+
+          <div class="form-actions span-full">
+            <button type="submit" id="start" class="primary">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5v14l12-7z"/></svg>
+              <span>Bắt đầu giám sát</span>
+            </button>
+            <button type="button" id="stop" class="secondary">Dừng giám sát</button>
+          </div>
+        </div>
+      </form>
+
+      <p class="disclaimer">Bộ phát hiện đa đặc trưng chạy trên CPU và có thể báo nhầm với vật thể màu cam đỏ. Chế độ YOLO cần tệp <code>models/best.pt</code>. Đây là bản học tập, chưa được kiểm định cho hệ thống báo cháy thực tế.</p>
+    </section>
+
+    <section id="history" class="history" aria-labelledby="history-heading">
+      <div class="section-head">
+        <div>
+          <h2 id="history-heading">Nhật ký cảnh báo</h2>
+          <p>Ảnh bằng chứng, cấp rủi ro và tọa độ mặt đất ước tính lưu trên máy trạm.</p>
+        </div>
+        <a href="/api/export" class="export">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+          </svg>
+          <span>Xuất CSV</span>
+        </a>
+      </div>
+      <div id="empty" class="empty-state">
+        <p class="empty-title">Chưa có sự kiện nào</p>
+        <p class="empty-desc">Chọn nguồn hình ảnh và bấm “Bắt đầu giám sát”. Mỗi lần phát hiện lửa hoặc khói kéo dài sẽ được ghi lại tại đây.</p>
+      </div>
+      <div id="events" class="event-list"></div>
+    </section>
+
+    <section id="guide" class="guide" aria-labelledby="guide-heading">
+      <h2 id="guide-heading">Quy trình vận hành</h2>
+      <ol>
+        <li><b>Kết nối nguồn.</b> Dùng cảnh DEMO, tệp video quay từ UAV, webcam USB hoặc luồng RTSP/HTTP từ Gazebo.</li>
+        <li><b>Định vị và phân cấp.</b> Hệ thống lọc nhiễu bầu trời, chiếu tia camera xuống mặt đất lên bản đồ GIS và phân chia 3 mức rủi ro.</li>
+        <li><b>Đối chiếu và xuất báo cáo.</b> Xem ảnh, định vị điểm cháy trên bản đồ, chọn “Xác nhận đúng” hoặc “Báo nhầm”, rồi xuất CSV.</li>
+      </ol>
+    </section>
+
+    <footer>
+      <p>FireWatch UAV · Đồ án học tập, chưa thay thế hệ thống báo cháy đã kiểm định.</p>
+    </footer>
+  </main>
+
+  <script src="/static/vendor/leaflet/leaflet.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

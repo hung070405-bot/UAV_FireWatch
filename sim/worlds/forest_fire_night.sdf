@@ -1,0 +1,4547 @@
+<?xml version="1.0" ?>
+<sdf version="1.9">
+  <world name="forest_fire_night">
+    <physics name="1ms" type="ignore">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-particle-emitter-system" name="gz::sim::systems::ParticleEmitter"/>
+    <plugin filename="FireWatchParticleFix" name="firewatch::ParticleFix"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+    <plugin filename="gz-sim-navsat-system" name="gz::sim::systems::NavSat"/>
+
+    <scene>
+      <ambient>0.14 0.16 0.22 1</ambient>
+      <background>0.04 0.06 0.12 1</background>
+      <shadows>true</shadows>
+      <fog>
+        <type>linear</type>
+        <color>0.05 0.07 0.14 1</color>
+        <start>70</start>
+        <end>280</end>
+        <density>0.004</density>
+      </fog>
+    </scene>
+
+    <!-- Gia Lai / Tay Nguyen Vietnam forest coordinates -->
+    <spherical_coordinates>
+      <latitude_deg>14.160000</latitude_deg>
+      <longitude_deg>108.000000</longitude_deg>
+      <elevation>650</elevation>
+      <heading_deg>0</heading_deg>
+      <surface_model>EARTH_WGS84</surface_model>
+    </spherical_coordinates>
+
+    <!-- Main directional sunlight / moonlight with selective shadows -->
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 60 0 0 0</pose>
+      <diffuse>0.26 0.34 0.52 1</diffuse>
+      <specular>0.10 0.14 0.22 1</specular>
+      <attenuation>
+        <range>1000</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.45 -0.35 -0.82</direction>
+    </light>
+
+    <!-- 3D Hilly PBR Terrain Mesh + Flat Helipad Collision Pad -->
+    <model name="forest_ground">
+      <static>true</static>
+      <link name="link">
+        <collision name="terrain_collision">
+          <geometry><mesh><uri>meshes/terrain.obj</uri></mesh></geometry>
+        </collision>
+        <collision name="helipad_pad_collision">
+          <pose>0 0 -0.10 0 0 0</pose>
+          <geometry><box><size>14 14 0.2</size></box></geometry>
+        </collision>
+        <visual name="ground_visual">
+          <cast_shadows>false</cast_shadows>
+          <geometry><mesh><uri>meshes/terrain.obj</uri></mesh></geometry>
+          <material>
+            <ambient>0.68 0.69 0.66 1</ambient>
+            <diffuse>0.95 0.96 0.92 1</diffuse>
+            <emissive>1.0 0.58 0.14 1</emissive>
+            <pbr><metal>
+              <albedo_map>textures/forest_ground.png</albedo_map>
+              <normal_map>textures/forest_ground_normal.png</normal_map>
+              <emissive_map>textures/forest_ground_emissive.png</emissive_map>
+              <roughness>0.94</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="helipad">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 0.015 0 0 0</pose>
+          <geometry><cylinder><radius>3.4</radius><length>0.02</length></cylinder></geometry>
+          <material><ambient>0.22 0.23 0.25 1</ambient><diffuse>0.28 0.29 0.32 1</diffuse></material>
+        </visual>
+        <visual name="helipad_ring">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 0.028 0 0 0</pose>
+          <geometry><cylinder><radius>2.6</radius><length>0.006</length></cylinder></geometry>
+          <material><ambient>0.84 0.86 0.88 1</ambient><diffuse>0.88 0.90 0.92 1</diffuse></material>
+        </visual>
+        <visual name="helipad_inner">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 0.032 0 0 0</pose>
+          <geometry><cylinder><radius>2.25</radius><length>0.006</length></cylinder></geometry>
+          <material><ambient>0.20 0.21 0.23 1</ambient><diffuse>0.26 0.27 0.29 1</diffuse></material>
+        </visual>
+        <visual name="h_left">
+          <cast_shadows>false</cast_shadows>
+          <pose>-0.65 0 0.038 0 0 0</pose>
+          <geometry><box><size>0.28 1.9 0.008</size></box></geometry>
+          <material><ambient>0.92 0.92 0.92 1</ambient><diffuse>0.96 0.96 0.96 1</diffuse></material>
+        </visual>
+        <visual name="h_right">
+          <cast_shadows>false</cast_shadows>
+          <pose>0.65 0 0.038 0 0 0</pose>
+          <geometry><box><size>0.28 1.9 0.008</size></box></geometry>
+          <material><ambient>0.92 0.92 0.92 1</ambient><diffuse>0.96 0.96 0.96 1</diffuse></material>
+        </visual>
+        <visual name="h_bar">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 0.038 0 0 0</pose>
+          <geometry><box><size>1.3 0.28 0.008</size></box></geometry>
+          <material><ambient>0.92 0.92 0.92 1</ambient><diffuse>0.96 0.96 0.96 1</diffuse></material>
+        </visual>
+        <sensor name="navsat_sensor" type="navsat">
+          <always_on>1</always_on>
+          <update_rate>1</update_rate>
+        </sensor>
+      </link>
+    </model>
+
+    <!-- Distant mountain hills ringing the horizon -->
+    
+    <model name="mountain_0">
+      <static>true</static>
+      <pose>152.0 20.0 9.5 0 0 0</pose>
+      <link name="link">
+        <visual name="hill">
+          <cast_shadows>false</cast_shadows>
+          <geometry><cone><radius>48.0</radius><length>28.0</length></cone></geometry>
+          <material>
+            <ambient>0.12 0.24 0.14 1</ambient>
+            <diffuse>0.16 0.29 0.18 1</diffuse>
+            <specular>0.02 0.02 0.02 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="mountain_1">
+      <static>true</static>
+      <pose>159.7 78.1 12.1 0 0 0</pose>
+      <link name="link">
+        <visual name="hill">
+          <cast_shadows>false</cast_shadows>
+          <geometry><cone><radius>60.0</radius><length>35.5</length></cone></geometry>
+          <material>
+            <ambient>0.12 0.28 0.14 1</ambient>
+            <diffuse>0.16 0.33 0.18 1</diffuse>
+            <specular>0.02 0.02 0.02 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="mountain_2">
+      <static>true</static>
+      <pose>144.0 140.8 14.6 0 0 0</pose>
+      <link name="link">
+        <visual name="hill">
+          <cast_shadows>false</cast_shadows>
+          <geometry><cone><radius>72.0</radius><length>43.0</length></cone></geometry>
+          <material>
+            <ambient>0.12 0.32 0.14 1</ambient>
+            <diffuse>0.16 0.37 0.18 1</diffuse>
+            <specular>0.02 0.02 0.02 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="mountain_3">
+      <static>true</static>
+      <pose>76.0 151.6 17.2 0 0 0</pose>
+      <link name="link">
+        <visual name="hill">
+          <cast_shadows>false</cast_shadows>
+          <geometry><cone><radius>84.0</radius><length>50.5</length></cone></geometry>
+          <material>
+            <ambient>0.12 0.24 0.14 1</ambient>
+            <diffuse>0.16 0.29 0.18 1</diffuse>
+            <specular>0.02 0.02 0.02 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="mountain_4">
+      <static>true</static>
+      <pose>29.5 187.4 19.7 0 0 0</pose>
+      <link name="link">
+        <visual name="hill">
+          <cast_shadows>false</cast_shadows>
+          <geometry><cone><radius>48.0</radius><length>58.0</length></cone></geometry>
+          <material>
+            <ambient>0.12 0.28 0.14 1</ambient>
+            <diffuse>0.16 0.33 0.18 1</diffuse>
+            <specular>0.02 0.02 0.02 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="mountain_5">
+      <static>true</static>
+      <pose>-32.6 205.1 9.5 0 0 0</pose>
+      <link name="link">
+        <visual name="hill">
+          <cast_shadows>false</cast_shadows>
+          <geometry><cone><radius>60.0</radius><length>28.0</length></cone></geometry>
+          <material>
+            <ambient>0.12 0.32 0.14 1</ambient>
+            <diffuse>0.16 0.37 0.18 1</diffuse>
+            <specular>0.02 0.02 0.02 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="mountain_6">
+      <static>true</static>
+      <pose>-76.0 151.6 12.1 0 0 0</pose>
+      <link name="link">
+        <visual name="hill">
+          <cast_shadows>false</cast_shadows>
+          <geometry><cone><radius>72.0</radius><length>35.5</length></cone></geometry>
+          <material>
+            <ambient>0.12 0.24 0.14 1</ambient>
+            <diffuse>0.16 0.29 0.18 1</diffuse>
+            <specular>0.02 0.02 0.02 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="mountain_7">
+      <static>true</static>
+      <pose>-130.2 129.3 14.6 0 0 0</pose>
+      <link name="link">
+        <visual name="hill">
+          <cast_shadows>false</cast_shadows>
+          <geometry><cone><radius>84.0</radius><length>43.0</length></cone></geometry>
+          <material>
+            <ambient>0.12 0.28 0.14 1</ambient>
+            <diffuse>0.16 0.33 0.18 1</diffuse>
+            <specular>0.02 0.02 0.02 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="mountain_8">
+      <static>true</static>
+      <pose>-176.7 84.3 17.2 0 0 0</pose>
+      <link name="link">
+        <visual name="hill">
+          <cast_shadows>false</cast_shadows>
+          <geometry><cone><radius>48.0</radius><length>50.5</length></cone></geometry>
+          <material>
+            <ambient>0.12 0.32 0.14 1</ambient>
+            <diffuse>0.16 0.37 0.18 1</diffuse>
+            <specular>0.02 0.02 0.02 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="mountain_9">
+      <static>true</static>
+      <pose>-152.0 20.0 19.7 0 0 0</pose>
+      <link name="link">
+        <visual name="hill">
+          <cast_shadows>false</cast_shadows>
+          <geometry><cone><radius>60.0</radius><length>58.0</length></cone></geometry>
+          <material>
+            <ambient>0.12 0.24 0.14 1</ambient>
+            <diffuse>0.16 0.29 0.18 1</diffuse>
+            <specular>0.02 0.02 0.02 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="mountain_10">
+      <static>true</static>
+      <pose>-159.7 -38.1 9.5 0 0 0</pose>
+      <link name="link">
+        <visual name="hill">
+          <cast_shadows>false</cast_shadows>
+          <geometry><cone><radius>72.0</radius><length>28.0</length></cone></geometry>
+          <material>
+            <ambient>0.12 0.28 0.14 1</ambient>
+            <diffuse>0.16 0.33 0.18 1</diffuse>
+            <specular>0.02 0.02 0.02 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="mountain_11">
+      <static>true</static>
+      <pose>-144.0 -100.8 12.1 0 0 0</pose>
+      <link name="link">
+        <visual name="hill">
+          <cast_shadows>false</cast_shadows>
+          <geometry><cone><radius>84.0</radius><length>35.5</length></cone></geometry>
+          <material>
+            <ambient>0.12 0.32 0.14 1</ambient>
+            <diffuse>0.16 0.37 0.18 1</diffuse>
+            <specular>0.02 0.02 0.02 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="mountain_12">
+      <static>true</static>
+      <pose>-76.0 -111.6 14.6 0 0 0</pose>
+      <link name="link">
+        <visual name="hill">
+          <cast_shadows>false</cast_shadows>
+          <geometry><cone><radius>48.0</radius><length>43.0</length></cone></geometry>
+          <material>
+            <ambient>0.12 0.24 0.14 1</ambient>
+            <diffuse>0.16 0.29 0.18 1</diffuse>
+            <specular>0.02 0.02 0.02 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="mountain_13">
+      <static>true</static>
+      <pose>-29.5 -147.4 17.2 0 0 0</pose>
+      <link name="link">
+        <visual name="hill">
+          <cast_shadows>false</cast_shadows>
+          <geometry><cone><radius>60.0</radius><length>50.5</length></cone></geometry>
+          <material>
+            <ambient>0.12 0.28 0.14 1</ambient>
+            <diffuse>0.16 0.33 0.18 1</diffuse>
+            <specular>0.02 0.02 0.02 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="mountain_14">
+      <static>true</static>
+      <pose>32.6 -165.1 19.7 0 0 0</pose>
+      <link name="link">
+        <visual name="hill">
+          <cast_shadows>false</cast_shadows>
+          <geometry><cone><radius>72.0</radius><length>58.0</length></cone></geometry>
+          <material>
+            <ambient>0.12 0.32 0.14 1</ambient>
+            <diffuse>0.16 0.37 0.18 1</diffuse>
+            <specular>0.02 0.02 0.02 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="mountain_15">
+      <static>true</static>
+      <pose>76.0 -111.6 9.5 0 0 0</pose>
+      <link name="link">
+        <visual name="hill">
+          <cast_shadows>false</cast_shadows>
+          <geometry><cone><radius>84.0</radius><length>28.0</length></cone></geometry>
+          <material>
+            <ambient>0.12 0.24 0.14 1</ambient>
+            <diffuse>0.16 0.29 0.18 1</diffuse>
+            <specular>0.02 0.02 0.02 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="mountain_16">
+      <static>true</static>
+      <pose>130.2 -89.3 12.1 0 0 0</pose>
+      <link name="link">
+        <visual name="hill">
+          <cast_shadows>false</cast_shadows>
+          <geometry><cone><radius>48.0</radius><length>35.5</length></cone></geometry>
+          <material>
+            <ambient>0.12 0.28 0.14 1</ambient>
+            <diffuse>0.16 0.33 0.18 1</diffuse>
+            <specular>0.02 0.02 0.02 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="mountain_17">
+      <static>true</static>
+      <pose>176.7 -44.3 14.6 0 0 0</pose>
+      <link name="link">
+        <visual name="hill">
+          <cast_shadows>false</cast_shadows>
+          <geometry><cone><radius>60.0</radius><length>43.0</length></cone></geometry>
+          <material>
+            <ambient>0.12 0.32 0.14 1</ambient>
+            <diffuse>0.16 0.37 0.18 1</diffuse>
+            <specular>0.02 0.02 0.02 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Ranger watchtower -->
+    
+    <model name="ranger_watchtower">
+      <static>true</static>
+      <pose>-9.50 -4.50 0.01 0 0 0.4</pose>
+      <link name="link">
+        
+        <visual name="leg_0">
+          <cast_shadows>true</cast_shadows>
+          <pose>-1.3 -1.3 2.8 0 0 0</pose>
+          <geometry><box><size>0.22 0.22 7.2</size></box></geometry>
+          <material>
+            <ambient>0.69 0.62 0.53 1</ambient>
+            <diffuse>0.96 0.86 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.85</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="leg_1">
+          <cast_shadows>true</cast_shadows>
+          <pose>1.3 -1.3 2.8 0 0 0</pose>
+          <geometry><box><size>0.22 0.22 7.2</size></box></geometry>
+          <material>
+            <ambient>0.69 0.62 0.53 1</ambient>
+            <diffuse>0.96 0.86 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.85</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="leg_2">
+          <cast_shadows>true</cast_shadows>
+          <pose>-1.3 1.3 2.8 0 0 0</pose>
+          <geometry><box><size>0.22 0.22 7.2</size></box></geometry>
+          <material>
+            <ambient>0.69 0.62 0.53 1</ambient>
+            <diffuse>0.96 0.86 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.85</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="leg_3">
+          <cast_shadows>true</cast_shadows>
+          <pose>1.3 1.3 2.8 0 0 0</pose>
+          <geometry><box><size>0.22 0.22 7.2</size></box></geometry>
+          <material>
+            <ambient>0.69 0.62 0.53 1</ambient>
+            <diffuse>0.96 0.86 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.85</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="deck">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 6.4 0 0 0</pose>
+          <geometry><box><size>3.4 3.4 0.25</size></box></geometry>
+          <material>
+            <ambient>0.69 0.62 0.53 1</ambient>
+            <diffuse>0.96 0.86 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.85</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="cabin">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 7.7 0 0 0</pose>
+          <geometry><box><size>2.6 2.6 2.2</size></box></geometry>
+          <material>
+            <ambient>0.69 0.62 0.53 1</ambient>
+            <diffuse>0.96 0.86 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.85</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        <visual name="roof">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 9.4 0 0 0</pose>
+          <geometry><cone><radius>2.4</radius><length>1.4</length></cone></geometry>
+          <material><ambient>0.36 0.16 0.10 1</ambient><diffuse>0.48 0.21 0.13 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 3-Tier Wildfire Firelines & Spot Fires (Ember Cracks + Jagged Flames + Sparks + Dual-Tone Smoke) -->
+    
+    <model name="wildfire_alpha">
+      <static>true</static>
+      <pose>18.00 22.00 2.18 0 0 0</pose>
+      <link name="link">
+        
+        <visual name="burnt_log_0">
+          <cast_shadows>false</cast_shadows>
+          <pose>-6.00 -5.60 0.59 0 1.5708 0.830</pose>
+          <geometry><cylinder><radius>0.21</radius><length>4.4</length></cylinder></geometry>
+          <material><ambient>0.07 0.05 0.04 1</ambient><diffuse>0.11 0.08 0.06 1</diffuse></material>
+        </visual>
+        <visual name="burnt_log_1">
+          <cast_shadows>false</cast_shadows>
+          <pose>6.00 6.40 -0.22 0 1.5708 1.070</pose>
+          <geometry><cylinder><radius>0.21</radius><length>4.4</length></cylinder></geometry>
+          <material><ambient>0.07 0.05 0.04 1</ambient><diffuse>0.11 0.08 0.06 1</diffuse></material>
+        </visual>
+        
+        <particle_emitter name="wildfire_alpha_flames_0_0" type="box">
+          <emitting>true</emitting>
+          <pose>-9.97 -9.21 1.21 0 -1.5708 0.680</pose>
+          <size>4.00 4.00 0.28</size>
+          <rate>18.0</rate>
+          <duration>0</duration>
+          <min_velocity>0.65</min_velocity>
+          <max_velocity>1.65</max_velocity>
+          <lifetime>1.45</lifetime>
+          <scale_rate>0.32</scale_rate>
+          <particle_scatter_ratio>0.36</particle_scatter_ratio>
+          <particle_size>4.00 5.60 4.00</particle_size>
+          <material>
+            <render_order>2</render_order>
+            <diffuse>1.0 0.72 0.20 1</diffuse>
+            <emissive>1.0 0.66 0.14 1</emissive>
+            <pbr><metal><albedo_map>textures/fire_sprite.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+        <particle_emitter name="wildfire_alpha_flames_0_1" type="box">
+          <emitting>true</emitting>
+          <pose>-6.00 -6.00 1.34 0 -1.5708 0.680</pose>
+          <size>4.00 4.00 0.28</size>
+          <rate>18.0</rate>
+          <duration>0</duration>
+          <min_velocity>0.65</min_velocity>
+          <max_velocity>1.65</max_velocity>
+          <lifetime>1.45</lifetime>
+          <scale_rate>0.32</scale_rate>
+          <particle_scatter_ratio>0.36</particle_scatter_ratio>
+          <particle_size>4.00 5.60 4.00</particle_size>
+          <material>
+            <render_order>2</render_order>
+            <diffuse>1.0 0.72 0.20 1</diffuse>
+            <emissive>1.0 0.66 0.14 1</emissive>
+            <pbr><metal><albedo_map>textures/fire_sprite.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+        <particle_emitter name="wildfire_alpha_flames_0_2" type="box">
+          <emitting>true</emitting>
+          <pose>-2.03 -2.79 1.17 0 -1.5708 0.680</pose>
+          <size>4.00 4.00 0.28</size>
+          <rate>18.0</rate>
+          <duration>0</duration>
+          <min_velocity>0.65</min_velocity>
+          <max_velocity>1.65</max_velocity>
+          <lifetime>1.45</lifetime>
+          <scale_rate>0.32</scale_rate>
+          <particle_scatter_ratio>0.36</particle_scatter_ratio>
+          <particle_size>4.00 5.60 4.00</particle_size>
+          <material>
+            <render_order>2</render_order>
+            <diffuse>1.0 0.72 0.20 1</diffuse>
+            <emissive>1.0 0.66 0.14 1</emissive>
+            <pbr><metal><albedo_map>textures/fire_sprite.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+        <particle_emitter name="wildfire_alpha_sparks_0" type="box">
+          <emitting>true</emitting>
+          <pose>-6.00 -6.00 0.84 0 -1.35 0.680</pose>
+          <size>4.80 4.80 0.30</size>
+          <rate>14.0</rate>
+          <duration>0</duration>
+          <min_velocity>1.8</min_velocity>
+          <max_velocity>3.6</max_velocity>
+          <lifetime>1.40</lifetime>
+          <scale_rate>0.0</scale_rate>
+          <particle_scatter_ratio>0.48</particle_scatter_ratio>
+          <particle_size>0.14 0.14 0.14</particle_size>
+          <material>
+            <render_order>3</render_order>
+            <diffuse>1.0 0.76 0.20 1</diffuse>
+            <emissive>1.0 0.76 0.20 1</emissive>
+            <pbr><metal><albedo_map>textures/ember_spark.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+        <particle_emitter name="wildfire_alpha_dark_smoke_0" type="box">
+          <emitting>true</emitting>
+          <pose>-6.00 -6.00 3.19 0 -1.36 0.680</pose>
+          <size>4.80 4.80 0.35</size>
+          <rate>9.5</rate>
+          <duration>0</duration>
+          <min_velocity>1.3</min_velocity>
+          <max_velocity>2.2</max_velocity>
+          <lifetime>4.50</lifetime>
+          <scale_rate>0.38</scale_rate>
+          <particle_scatter_ratio>0.38</particle_scatter_ratio>
+          <particle_size>3.10 3.10 3.10</particle_size>
+          <material>
+            <render_order>1</render_order>
+            <diffuse>0.72 0.73 0.76 1</diffuse>
+            <specular>0.04 0.04 0.04 1</specular>
+            <pbr><metal><albedo_map>textures/smoke_sprite.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+        <particle_emitter name="wildfire_alpha_flames_1_0" type="box">
+          <emitting>true</emitting>
+          <pose>2.91 1.94 0.80 0 -1.5708 0.920</pose>
+          <size>4.00 4.00 0.28</size>
+          <rate>18.0</rate>
+          <duration>0</duration>
+          <min_velocity>0.65</min_velocity>
+          <max_velocity>1.65</max_velocity>
+          <lifetime>1.45</lifetime>
+          <scale_rate>0.32</scale_rate>
+          <particle_scatter_ratio>0.36</particle_scatter_ratio>
+          <particle_size>4.00 5.60 4.00</particle_size>
+          <material>
+            <render_order>2</render_order>
+            <diffuse>1.0 0.72 0.20 1</diffuse>
+            <emissive>1.0 0.66 0.14 1</emissive>
+            <pbr><metal><albedo_map>textures/fire_sprite.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+        <particle_emitter name="wildfire_alpha_flames_1_1" type="box">
+          <emitting>true</emitting>
+          <pose>6.00 6.00 0.53 0 -1.5708 0.920</pose>
+          <size>4.00 4.00 0.28</size>
+          <rate>18.0</rate>
+          <duration>0</duration>
+          <min_velocity>0.65</min_velocity>
+          <max_velocity>1.65</max_velocity>
+          <lifetime>1.45</lifetime>
+          <scale_rate>0.32</scale_rate>
+          <particle_scatter_ratio>0.36</particle_scatter_ratio>
+          <particle_size>4.00 5.60 4.00</particle_size>
+          <material>
+            <render_order>2</render_order>
+            <diffuse>1.0 0.72 0.20 1</diffuse>
+            <emissive>1.0 0.66 0.14 1</emissive>
+            <pbr><metal><albedo_map>textures/fire_sprite.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+        <particle_emitter name="wildfire_alpha_flames_1_2" type="box">
+          <emitting>true</emitting>
+          <pose>9.09 10.06 0.31 0 -1.5708 0.920</pose>
+          <size>4.00 4.00 0.28</size>
+          <rate>18.0</rate>
+          <duration>0</duration>
+          <min_velocity>0.65</min_velocity>
+          <max_velocity>1.65</max_velocity>
+          <lifetime>1.45</lifetime>
+          <scale_rate>0.32</scale_rate>
+          <particle_scatter_ratio>0.36</particle_scatter_ratio>
+          <particle_size>4.00 5.60 4.00</particle_size>
+          <material>
+            <render_order>2</render_order>
+            <diffuse>1.0 0.72 0.20 1</diffuse>
+            <emissive>1.0 0.66 0.14 1</emissive>
+            <pbr><metal><albedo_map>textures/fire_sprite.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+        <particle_emitter name="wildfire_alpha_sparks_1" type="box">
+          <emitting>true</emitting>
+          <pose>6.00 6.00 0.03 0 -1.35 0.920</pose>
+          <size>4.80 4.80 0.30</size>
+          <rate>14.0</rate>
+          <duration>0</duration>
+          <min_velocity>1.8</min_velocity>
+          <max_velocity>3.6</max_velocity>
+          <lifetime>1.40</lifetime>
+          <scale_rate>0.0</scale_rate>
+          <particle_scatter_ratio>0.48</particle_scatter_ratio>
+          <particle_size>0.14 0.14 0.14</particle_size>
+          <material>
+            <render_order>3</render_order>
+            <diffuse>1.0 0.76 0.20 1</diffuse>
+            <emissive>1.0 0.76 0.20 1</emissive>
+            <pbr><metal><albedo_map>textures/ember_spark.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+        <particle_emitter name="wildfire_alpha_dark_smoke_1" type="box">
+          <emitting>true</emitting>
+          <pose>6.00 6.00 2.38 0 -1.36 0.920</pose>
+          <size>4.80 4.80 0.35</size>
+          <rate>9.5</rate>
+          <duration>0</duration>
+          <min_velocity>1.3</min_velocity>
+          <max_velocity>2.2</max_velocity>
+          <lifetime>4.50</lifetime>
+          <scale_rate>0.38</scale_rate>
+          <particle_scatter_ratio>0.38</particle_scatter_ratio>
+          <particle_size>3.10 3.10 3.10</particle_size>
+          <material>
+            <render_order>1</render_order>
+            <diffuse>0.72 0.73 0.76 1</diffuse>
+            <specular>0.04 0.04 0.04 1</specular>
+            <pbr><metal><albedo_map>textures/smoke_sprite.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+      </link>
+    </model>
+    <light type="point" name="wildfire_alpha_glow">
+      <cast_shadows>false</cast_shadows>
+      <pose>18.00 22.00 6.18 0 0 0</pose>
+      <diffuse>1.0 0.50 0.12 1</diffuse>
+      <specular>0.65 0.30 0.10 1</specular>
+      <attenuation>
+        <range>58</range>
+        <constant>0.12</constant>
+        <linear>0.025</linear>
+        <quadratic>0.004</quadratic>
+      </attenuation>
+    </light>
+    <model name="wildfire_front_west">
+      <static>true</static>
+      <pose>-16.00 34.00 1.16 0 0 0</pose>
+      <link name="link">
+        
+        <visual name="burnt_log_0">
+          <cast_shadows>false</cast_shadows>
+          <pose>0.00 0.40 0.20 0 1.5708 2.470</pose>
+          <geometry><cylinder><radius>0.21</radius><length>4.4</length></cylinder></geometry>
+          <material><ambient>0.07 0.05 0.04 1</ambient><diffuse>0.11 0.08 0.06 1</diffuse></material>
+        </visual>
+        
+        <particle_emitter name="wildfire_front_west_flames_0_0" type="box">
+          <emitting>true</emitting>
+          <pose>4.40 -4.73 0.63 0 -1.5708 2.320</pose>
+          <size>4.00 4.00 0.28</size>
+          <rate>20.0</rate>
+          <duration>0</duration>
+          <min_velocity>0.65</min_velocity>
+          <max_velocity>1.65</max_velocity>
+          <lifetime>1.45</lifetime>
+          <scale_rate>0.32</scale_rate>
+          <particle_scatter_ratio>0.36</particle_scatter_ratio>
+          <particle_size>4.00 5.60 4.00</particle_size>
+          <material>
+            <render_order>2</render_order>
+            <diffuse>1.0 0.72 0.20 1</diffuse>
+            <emissive>1.0 0.66 0.14 1</emissive>
+            <pbr><metal><albedo_map>textures/fire_sprite.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+        <particle_emitter name="wildfire_front_west_flames_0_1" type="box">
+          <emitting>true</emitting>
+          <pose>0.00 0.00 0.95 0 -1.5708 2.320</pose>
+          <size>4.00 4.00 0.28</size>
+          <rate>20.0</rate>
+          <duration>0</duration>
+          <min_velocity>0.65</min_velocity>
+          <max_velocity>1.65</max_velocity>
+          <lifetime>1.45</lifetime>
+          <scale_rate>0.32</scale_rate>
+          <particle_scatter_ratio>0.36</particle_scatter_ratio>
+          <particle_size>4.00 5.60 4.00</particle_size>
+          <material>
+            <render_order>2</render_order>
+            <diffuse>1.0 0.72 0.20 1</diffuse>
+            <emissive>1.0 0.66 0.14 1</emissive>
+            <pbr><metal><albedo_map>textures/fire_sprite.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+        <particle_emitter name="wildfire_front_west_flames_0_2" type="box">
+          <emitting>true</emitting>
+          <pose>-4.40 4.73 1.48 0 -1.5708 2.320</pose>
+          <size>4.00 4.00 0.28</size>
+          <rate>20.0</rate>
+          <duration>0</duration>
+          <min_velocity>0.65</min_velocity>
+          <max_velocity>1.65</max_velocity>
+          <lifetime>1.45</lifetime>
+          <scale_rate>0.32</scale_rate>
+          <particle_scatter_ratio>0.36</particle_scatter_ratio>
+          <particle_size>4.00 5.60 4.00</particle_size>
+          <material>
+            <render_order>2</render_order>
+            <diffuse>1.0 0.72 0.20 1</diffuse>
+            <emissive>1.0 0.66 0.14 1</emissive>
+            <pbr><metal><albedo_map>textures/fire_sprite.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+        <particle_emitter name="wildfire_front_west_sparks_0" type="box">
+          <emitting>true</emitting>
+          <pose>0.00 0.00 0.45 0 -1.35 2.320</pose>
+          <size>4.80 4.80 0.30</size>
+          <rate>12.0</rate>
+          <duration>0</duration>
+          <min_velocity>1.8</min_velocity>
+          <max_velocity>3.6</max_velocity>
+          <lifetime>1.40</lifetime>
+          <scale_rate>0.0</scale_rate>
+          <particle_scatter_ratio>0.48</particle_scatter_ratio>
+          <particle_size>0.14 0.14 0.14</particle_size>
+          <material>
+            <render_order>3</render_order>
+            <diffuse>1.0 0.76 0.20 1</diffuse>
+            <emissive>1.0 0.76 0.20 1</emissive>
+            <pbr><metal><albedo_map>textures/ember_spark.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+        <particle_emitter name="wildfire_front_west_dark_smoke_0" type="box">
+          <emitting>true</emitting>
+          <pose>0.00 0.00 2.80 0 -1.36 2.320</pose>
+          <size>4.80 4.80 0.35</size>
+          <rate>9.5</rate>
+          <duration>0</duration>
+          <min_velocity>1.3</min_velocity>
+          <max_velocity>2.2</max_velocity>
+          <lifetime>4.50</lifetime>
+          <scale_rate>0.38</scale_rate>
+          <particle_scatter_ratio>0.38</particle_scatter_ratio>
+          <particle_size>3.10 3.10 3.10</particle_size>
+          <material>
+            <render_order>1</render_order>
+            <diffuse>0.72 0.73 0.76 1</diffuse>
+            <specular>0.04 0.04 0.04 1</specular>
+            <pbr><metal><albedo_map>textures/smoke_sprite.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+      </link>
+    </model>
+    <light type="point" name="wildfire_front_west_glow">
+      <cast_shadows>false</cast_shadows>
+      <pose>-16.00 34.00 5.16 0 0 0</pose>
+      <diffuse>1.0 0.50 0.12 1</diffuse>
+      <specular>0.65 0.30 0.10 1</specular>
+      <attenuation>
+        <range>58</range>
+        <constant>0.12</constant>
+        <linear>0.025</linear>
+        <quadratic>0.004</quadratic>
+      </attenuation>
+    </light>
+    <model name="spot_fire_1">
+      <static>true</static>
+      <pose>4.00 40.00 0.23 0 0 0</pose>
+      <link name="link">
+        <visual name="burnt_log">
+          <cast_shadows>false</cast_shadows>
+          <pose>0.2 0.1 0.18 0 1.5708 0.7</pose>
+          <geometry><cylinder><radius>0.18</radius><length>2.60</length></cylinder></geometry>
+          <material><ambient>0.07 0.05 0.04 1</ambient><diffuse>0.11 0.08 0.06 1</diffuse></material>
+        </visual>
+        
+        <particle_emitter name="spot_fire_1_flames" type="box">
+          <emitting>true</emitting>
+          <pose>0.00 0.00 0.75 0 -1.5708 0.400</pose>
+          <size>2.80 2.80 0.24</size>
+          <rate>16.0</rate>
+          <duration>0</duration>
+          <min_velocity>0.60</min_velocity>
+          <max_velocity>1.50</max_velocity>
+          <lifetime>1.35</lifetime>
+          <scale_rate>0.32</scale_rate>
+          <particle_scatter_ratio>0.36</particle_scatter_ratio>
+          <particle_size>3.40 4.80 3.40</particle_size>
+          <material>
+            <render_order>2</render_order>
+            <diffuse>1.0 0.72 0.20 1</diffuse>
+            <emissive>1.0 0.66 0.14 1</emissive>
+            <pbr><metal><albedo_map>textures/fire_sprite.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+        
+        <particle_emitter name="spot_fire_1_sparks" type="box">
+          <emitting>true</emitting>
+          <pose>0.00 0.00 0.40 0 -1.35 0.400</pose>
+          <size>2.40 2.40 0.25</size>
+          <rate>6.0</rate>
+          <duration>0</duration>
+          <min_velocity>1.8</min_velocity>
+          <max_velocity>3.6</max_velocity>
+          <lifetime>1.40</lifetime>
+          <scale_rate>0.0</scale_rate>
+          <particle_scatter_ratio>0.48</particle_scatter_ratio>
+          <particle_size>0.14 0.14 0.14</particle_size>
+          <material>
+            <render_order>3</render_order>
+            <diffuse>1.0 0.76 0.20 1</diffuse>
+            <emissive>1.0 0.76 0.20 1</emissive>
+            <pbr><metal><albedo_map>textures/ember_spark.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+        
+        <particle_emitter name="spot_fire_1_dark_smoke" type="box">
+          <emitting>true</emitting>
+          <pose>0.20 0.20 2.40 0 -1.36 0.550</pose>
+          <size>2.50 2.50 0.30</size>
+          <rate>7.5</rate>
+          <duration>0</duration>
+          <min_velocity>1.2</min_velocity>
+          <max_velocity>2.0</max_velocity>
+          <lifetime>4.20</lifetime>
+          <scale_rate>0.34</scale_rate>
+          <particle_scatter_ratio>0.38</particle_scatter_ratio>
+          <particle_size>2.60 2.60 2.60</particle_size>
+          <material>
+            <render_order>1</render_order>
+            <diffuse>0.72 0.73 0.76 1</diffuse>
+            <specular>0.04 0.04 0.04 1</specular>
+            <pbr><metal><albedo_map>textures/smoke_sprite.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+      </link>
+    </model>
+    <model name="spot_fire_2">
+      <static>true</static>
+      <pose>-6.00 18.00 1.07 0 0 0</pose>
+      <link name="link">
+        <visual name="burnt_log">
+          <cast_shadows>false</cast_shadows>
+          <pose>0.2 0.1 0.18 0 1.5708 0.7</pose>
+          <geometry><cylinder><radius>0.20</radius><length>2.86</length></cylinder></geometry>
+          <material><ambient>0.07 0.05 0.04 1</ambient><diffuse>0.11 0.08 0.06 1</diffuse></material>
+        </visual>
+        
+        <particle_emitter name="spot_fire_2_flames" type="box">
+          <emitting>true</emitting>
+          <pose>0.00 0.00 0.83 0 -1.5708 0.400</pose>
+          <size>3.08 3.08 0.24</size>
+          <rate>16.0</rate>
+          <duration>0</duration>
+          <min_velocity>0.60</min_velocity>
+          <max_velocity>1.50</max_velocity>
+          <lifetime>1.35</lifetime>
+          <scale_rate>0.32</scale_rate>
+          <particle_scatter_ratio>0.36</particle_scatter_ratio>
+          <particle_size>3.74 5.28 3.74</particle_size>
+          <material>
+            <render_order>2</render_order>
+            <diffuse>1.0 0.72 0.20 1</diffuse>
+            <emissive>1.0 0.66 0.14 1</emissive>
+            <pbr><metal><albedo_map>textures/fire_sprite.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+        
+        <particle_emitter name="spot_fire_2_sparks" type="box">
+          <emitting>true</emitting>
+          <pose>0.00 0.00 0.40 0 -1.35 0.400</pose>
+          <size>2.64 2.64 0.25</size>
+          <rate>6.0</rate>
+          <duration>0</duration>
+          <min_velocity>1.8</min_velocity>
+          <max_velocity>3.6</max_velocity>
+          <lifetime>1.40</lifetime>
+          <scale_rate>0.0</scale_rate>
+          <particle_scatter_ratio>0.48</particle_scatter_ratio>
+          <particle_size>0.14 0.14 0.14</particle_size>
+          <material>
+            <render_order>3</render_order>
+            <diffuse>1.0 0.76 0.20 1</diffuse>
+            <emissive>1.0 0.76 0.20 1</emissive>
+            <pbr><metal><albedo_map>textures/ember_spark.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+        
+        <particle_emitter name="spot_fire_2_dark_smoke" type="box">
+          <emitting>true</emitting>
+          <pose>0.22 0.22 2.64 0 -1.36 0.550</pose>
+          <size>2.75 2.75 0.30</size>
+          <rate>7.5</rate>
+          <duration>0</duration>
+          <min_velocity>1.2</min_velocity>
+          <max_velocity>2.0</max_velocity>
+          <lifetime>4.20</lifetime>
+          <scale_rate>0.34</scale_rate>
+          <particle_scatter_ratio>0.38</particle_scatter_ratio>
+          <particle_size>2.86 2.86 2.86</particle_size>
+          <material>
+            <render_order>1</render_order>
+            <diffuse>0.72 0.73 0.76 1</diffuse>
+            <specular>0.04 0.04 0.04 1</specular>
+            <pbr><metal><albedo_map>textures/smoke_sprite.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+      </link>
+    </model>
+    <model name="spot_fire_3">
+      <static>true</static>
+      <pose>24.00 46.00 0.43 0 0 0</pose>
+      <link name="link">
+        <visual name="burnt_log">
+          <cast_shadows>false</cast_shadows>
+          <pose>0.2 0.1 0.18 0 1.5708 0.7</pose>
+          <geometry><cylinder><radius>0.18</radius><length>2.60</length></cylinder></geometry>
+          <material><ambient>0.07 0.05 0.04 1</ambient><diffuse>0.11 0.08 0.06 1</diffuse></material>
+        </visual>
+        
+        <particle_emitter name="spot_fire_3_flames" type="box">
+          <emitting>true</emitting>
+          <pose>0.00 0.00 0.75 0 -1.5708 0.400</pose>
+          <size>2.80 2.80 0.24</size>
+          <rate>16.0</rate>
+          <duration>0</duration>
+          <min_velocity>0.60</min_velocity>
+          <max_velocity>1.50</max_velocity>
+          <lifetime>1.35</lifetime>
+          <scale_rate>0.32</scale_rate>
+          <particle_scatter_ratio>0.36</particle_scatter_ratio>
+          <particle_size>3.40 4.80 3.40</particle_size>
+          <material>
+            <render_order>2</render_order>
+            <diffuse>1.0 0.72 0.20 1</diffuse>
+            <emissive>1.0 0.66 0.14 1</emissive>
+            <pbr><metal><albedo_map>textures/fire_sprite.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+        
+        <particle_emitter name="spot_fire_3_sparks" type="box">
+          <emitting>true</emitting>
+          <pose>0.00 0.00 0.40 0 -1.35 0.400</pose>
+          <size>2.40 2.40 0.25</size>
+          <rate>6.0</rate>
+          <duration>0</duration>
+          <min_velocity>1.8</min_velocity>
+          <max_velocity>3.6</max_velocity>
+          <lifetime>1.40</lifetime>
+          <scale_rate>0.0</scale_rate>
+          <particle_scatter_ratio>0.48</particle_scatter_ratio>
+          <particle_size>0.14 0.14 0.14</particle_size>
+          <material>
+            <render_order>3</render_order>
+            <diffuse>1.0 0.76 0.20 1</diffuse>
+            <emissive>1.0 0.76 0.20 1</emissive>
+            <pbr><metal><albedo_map>textures/ember_spark.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+        
+        <particle_emitter name="spot_fire_3_dark_smoke" type="box">
+          <emitting>true</emitting>
+          <pose>0.20 0.20 2.40 0 -1.36 0.550</pose>
+          <size>2.50 2.50 0.30</size>
+          <rate>7.5</rate>
+          <duration>0</duration>
+          <min_velocity>1.2</min_velocity>
+          <max_velocity>2.0</max_velocity>
+          <lifetime>4.20</lifetime>
+          <scale_rate>0.34</scale_rate>
+          <particle_scatter_ratio>0.38</particle_scatter_ratio>
+          <particle_size>2.60 2.60 2.60</particle_size>
+          <material>
+            <render_order>1</render_order>
+            <diffuse>0.72 0.73 0.76 1</diffuse>
+            <specular>0.04 0.04 0.04 1</specular>
+            <pbr><metal><albedo_map>textures/smoke_sprite.png</albedo_map></metal></pbr>
+          </material>
+        </particle_emitter>
+      </link>
+    </model>
+
+    <!-- Scorched dead pine perimeter, organic canopy forest & angular rocks -->
+    
+    <model name="scorched_tree_0">
+      <static>true</static>
+      <pose>7.50 14.50 2.34 0.04 -0.03 0.00</pose>
+      <link name="link">
+        <visual name="dead_pine">
+          <cast_shadows>true</cast_shadows>
+          <geometry><mesh><uri>meshes/scorched_pine.obj</uri><scale>1.10 1.10 1.10</scale></mesh></geometry>
+          <material>
+            <ambient>0.22 0.17 0.14 1</ambient>
+            <diffuse>0.30 0.24 0.20 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.98</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="scorched_tree_1">
+      <static>true</static>
+      <pose>15.50 12.50 2.70 0.04 -0.03 1.40</pose>
+      <link name="link">
+        <visual name="dead_pine">
+          <cast_shadows>true</cast_shadows>
+          <geometry><mesh><uri>meshes/scorched_pine.obj</uri><scale>1.00 1.00 1.00</scale></mesh></geometry>
+          <material>
+            <ambient>0.22 0.17 0.14 1</ambient>
+            <diffuse>0.30 0.24 0.20 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.98</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="scorched_tree_2">
+      <static>true</static>
+      <pose>14.50 22.00 2.04 0.04 -0.03 2.80</pose>
+      <link name="link">
+        <visual name="dead_pine">
+          <cast_shadows>true</cast_shadows>
+          <geometry><mesh><uri>meshes/scorched_pine.obj</uri><scale>1.20 1.20 1.20</scale></mesh></geometry>
+          <material>
+            <ambient>0.22 0.17 0.14 1</ambient>
+            <diffuse>0.30 0.24 0.20 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.98</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="scorched_tree_3">
+      <static>true</static>
+      <pose>21.50 20.50 2.17 0.04 -0.03 4.20</pose>
+      <link name="link">
+        <visual name="dead_pine">
+          <cast_shadows>true</cast_shadows>
+          <geometry><mesh><uri>meshes/scorched_pine.obj</uri><scale>1.10 1.10 1.10</scale></mesh></geometry>
+          <material>
+            <ambient>0.22 0.17 0.14 1</ambient>
+            <diffuse>0.30 0.24 0.20 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.98</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="scorched_tree_4">
+      <static>true</static>
+      <pose>20.00 29.50 1.45 0.04 -0.03 5.60</pose>
+      <link name="link">
+        <visual name="dead_pine">
+          <cast_shadows>true</cast_shadows>
+          <geometry><mesh><uri>meshes/scorched_pine.obj</uri><scale>1.15 1.15 1.15</scale></mesh></geometry>
+          <material>
+            <ambient>0.22 0.17 0.14 1</ambient>
+            <diffuse>0.30 0.24 0.20 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.98</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="scorched_tree_5">
+      <static>true</static>
+      <pose>28.00 25.50 1.81 0.04 -0.03 0.72</pose>
+      <link name="link">
+        <visual name="dead_pine">
+          <cast_shadows>true</cast_shadows>
+          <geometry><mesh><uri>meshes/scorched_pine.obj</uri><scale>1.00 1.00 1.00</scale></mesh></geometry>
+          <material>
+            <ambient>0.22 0.17 0.14 1</ambient>
+            <diffuse>0.30 0.24 0.20 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.98</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="scorched_tree_6">
+      <static>true</static>
+      <pose>26.50 34.50 1.32 0.04 -0.03 2.12</pose>
+      <link name="link">
+        <visual name="dead_pine">
+          <cast_shadows>true</cast_shadows>
+          <geometry><mesh><uri>meshes/scorched_pine.obj</uri><scale>1.20 1.20 1.20</scale></mesh></geometry>
+          <material>
+            <ambient>0.22 0.17 0.14 1</ambient>
+            <diffuse>0.30 0.24 0.20 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.98</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="scorched_tree_7">
+      <static>true</static>
+      <pose>29.50 31.50 1.50 0.04 -0.03 3.52</pose>
+      <link name="link">
+        <visual name="dead_pine">
+          <cast_shadows>true</cast_shadows>
+          <geometry><mesh><uri>meshes/scorched_pine.obj</uri><scale>0.95 0.95 0.95</scale></mesh></geometry>
+          <material>
+            <ambient>0.22 0.17 0.14 1</ambient>
+            <diffuse>0.30 0.24 0.20 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.98</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="scorched_tree_8">
+      <static>true</static>
+      <pose>-12.50 27.50 0.63 0.04 -0.03 4.92</pose>
+      <link name="link">
+        <visual name="dead_pine">
+          <cast_shadows>true</cast_shadows>
+          <geometry><mesh><uri>meshes/scorched_pine.obj</uri><scale>1.10 1.10 1.10</scale></mesh></geometry>
+          <material>
+            <ambient>0.22 0.17 0.14 1</ambient>
+            <diffuse>0.30 0.24 0.20 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.98</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="scorched_tree_9">
+      <static>true</static>
+      <pose>-19.50 31.50 0.76 0.04 -0.03 0.04</pose>
+      <link name="link">
+        <visual name="dead_pine">
+          <cast_shadows>true</cast_shadows>
+          <geometry><mesh><uri>meshes/scorched_pine.obj</uri><scale>1.15 1.15 1.15</scale></mesh></geometry>
+          <material>
+            <ambient>0.22 0.17 0.14 1</ambient>
+            <diffuse>0.30 0.24 0.20 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.98</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="scorched_tree_10">
+      <static>true</static>
+      <pose>-13.00 38.50 1.29 0.04 -0.03 1.44</pose>
+      <link name="link">
+        <visual name="dead_pine">
+          <cast_shadows>true</cast_shadows>
+          <geometry><mesh><uri>meshes/scorched_pine.obj</uri><scale>1.05 1.05 1.05</scale></mesh></geometry>
+          <material>
+            <ambient>0.22 0.17 0.14 1</ambient>
+            <diffuse>0.30 0.24 0.20 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.98</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="scorched_tree_11">
+      <static>true</static>
+      <pose>-20.00 41.00 1.78 0.04 -0.03 2.84</pose>
+      <link name="link">
+        <visual name="dead_pine">
+          <cast_shadows>true</cast_shadows>
+          <geometry><mesh><uri>meshes/scorched_pine.obj</uri><scale>1.10 1.10 1.10</scale></mesh></geometry>
+          <material>
+            <ambient>0.22 0.17 0.14 1</ambient>
+            <diffuse>0.30 0.24 0.20 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.98</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    
+    <model name="pine_tree_0">
+      <static>true</static>
+      <pose>19.52 -22.42 1.61 -0.022 0.019 0.00</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.31 0 0 0</pose>
+          <geometry><cylinder><radius>0.23</radius><length>3.22</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.10 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>2.14 2.14 5.63</scale></mesh></geometry>
+          <material>
+            <ambient>0.50 0.53 0.49 1</ambient>
+            <diffuse>0.70 0.74 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_1">
+      <static>true</static>
+      <pose>24.74 66.89 -0.75 -0.006 -0.038 1.13</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.13 0 0 0</pose>
+          <geometry><cylinder><radius>0.20</radius><length>2.85</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 1.84 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>2.14 2.14 4.92</scale></mesh></geometry>
+          <material>
+            <ambient>0.54 0.57 0.53 1</ambient>
+            <diffuse>0.75 0.79 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_2">
+      <static>true</static>
+      <pose>-39.39 27.05 -0.54 -0.024 0.012 2.26</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 0.81 0 0 0</pose>
+          <geometry><cylinder><radius>0.23</radius><length>2.21</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 3.01 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>1.69 1.69 1.69</scale></mesh></geometry>
+          <material>
+            <ambient>0.58 0.60 0.56 1</ambient>
+            <diffuse>0.80 0.84 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_3">
+      <static>true</static>
+      <pose>12.50 58.37 -0.37 0.024 0.016 3.39</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.05 0 0 0</pose>
+          <geometry><cylinder><radius>0.19</radius><length>2.69</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 1.72 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>1.75 1.75 4.61</scale></mesh></geometry>
+          <material>
+            <ambient>0.61 0.64 0.49 1</ambient>
+            <diffuse>0.85 0.89 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_4">
+      <static>true</static>
+      <pose>-22.36 -8.99 -1.06 -0.013 -0.033 4.52</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.98 0 0 0</pose>
+          <geometry><cylinder><radius>0.33</radius><length>4.56</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 3.06 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>3.57 3.57 8.21</scale></mesh></geometry>
+          <material>
+            <ambient>0.50 0.68 0.53 1</ambient>
+            <diffuse>0.70 0.94 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_5">
+      <static>true</static>
+      <pose>-56.46 62.29 4.03 0.025 0.018 5.65</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.25 0 0 0</pose>
+          <geometry><cylinder><radius>0.33</radius><length>3.10</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 4.41 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>2.48 2.48 2.48</scale></mesh></geometry>
+          <material>
+            <ambient>0.54 0.71 0.56 1</ambient>
+            <diffuse>0.75 0.99 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_6">
+      <static>true</static>
+      <pose>5.07 75.23 0.84 0.004 0.026 0.50</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.41 0 0 0</pose>
+          <geometry><cylinder><radius>0.25</radius><length>3.42</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.25 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>2.29 2.29 6.02</scale></mesh></geometry>
+          <material>
+            <ambient>0.58 0.53 0.49 1</ambient>
+            <diffuse>0.80 0.74 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_7">
+      <static>true</static>
+      <pose>16.59 63.76 -0.60 0.016 -0.036 1.63</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.61 0 0 0</pose>
+          <geometry><cylinder><radius>0.28</radius><length>3.81</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.53 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>2.95 2.95 6.77</scale></mesh></geometry>
+          <material>
+            <ambient>0.61 0.57 0.53 1</ambient>
+            <diffuse>0.85 0.79 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_8">
+      <static>true</static>
+      <pose>-38.09 4.81 -1.96 -0.021 -0.032 2.76</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 0.85 0 0 0</pose>
+          <geometry><cylinder><radius>0.24</radius><length>2.29</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 3.14 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>1.77 1.77 1.77</scale></mesh></geometry>
+          <material>
+            <ambient>0.50 0.60 0.56 1</ambient>
+            <diffuse>0.70 0.84 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_9">
+      <static>true</static>
+      <pose>-31.08 40.48 1.55 -0.010 -0.023 3.89</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.40 0 0 0</pose>
+          <geometry><cylinder><radius>0.24</radius><length>3.40</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.23 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>2.27 2.27 5.97</scale></mesh></geometry>
+          <material>
+            <ambient>0.54 0.64 0.49 1</ambient>
+            <diffuse>0.75 0.89 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_10">
+      <static>true</static>
+      <pose>-32.62 71.48 4.17 0.009 -0.026 5.02</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.68 0 0 0</pose>
+          <geometry><cylinder><radius>0.29</radius><length>3.95</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.63 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>3.06 3.06 7.04</scale></mesh></geometry>
+          <material>
+            <ambient>0.58 0.68 0.53 1</ambient>
+            <diffuse>0.80 0.94 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_11">
+      <static>true</static>
+      <pose>32.08 -8.17 3.33 0.039 0.011 6.15</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.08 0 0 0</pose>
+          <geometry><cylinder><radius>0.29</radius><length>2.75</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 3.87 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>2.18 2.18 2.18</scale></mesh></geometry>
+          <material>
+            <ambient>0.61 0.71 0.56 1</ambient>
+            <diffuse>0.85 0.99 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_12">
+      <static>true</static>
+      <pose>7.97 45.52 -0.13 0.022 -0.022 1.00</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.87 0 0 0</pose>
+          <geometry><cylinder><radius>0.32</radius><length>4.33</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.90 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>2.95 2.95 7.78</scale></mesh></geometry>
+          <material>
+            <ambient>0.50 0.53 0.49 1</ambient>
+            <diffuse>0.70 0.74 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_13">
+      <static>true</static>
+      <pose>-65.51 7.49 -1.16 -0.023 0.035 2.13</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.30 0 0 0</pose>
+          <geometry><cylinder><radius>0.23</radius><length>3.20</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.09 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>2.44 2.44 5.60</scale></mesh></geometry>
+          <material>
+            <ambient>0.54 0.57 0.53 1</ambient>
+            <diffuse>0.75 0.79 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_14">
+      <static>true</static>
+      <pose>52.69 7.41 2.16 -0.008 0.033 3.26</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.29 0 0 0</pose>
+          <geometry><cylinder><radius>0.34</radius><length>3.18</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 4.54 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>2.55 2.55 2.55</scale></mesh></geometry>
+          <material>
+            <ambient>0.58 0.60 0.56 1</ambient>
+            <diffuse>0.80 0.84 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_15">
+      <static>true</static>
+      <pose>-35.47 32.82 0.22 0.007 0.032 4.39</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.30 0 0 0</pose>
+          <geometry><cylinder><radius>0.23</radius><length>3.19</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.08 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>2.12 2.12 5.58</scale></mesh></geometry>
+          <material>
+            <ambient>0.61 0.64 0.49 1</ambient>
+            <diffuse>0.85 0.89 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_16">
+      <static>true</static>
+      <pose>-14.08 -2.41 -0.42 0.001 -0.033 5.52</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 2.02 0 0 0</pose>
+          <geometry><cylinder><radius>0.34</radius><length>4.64</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 3.12 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>3.64 3.64 8.36</scale></mesh></geometry>
+          <material>
+            <ambient>0.50 0.68 0.53 1</ambient>
+            <diffuse>0.70 0.94 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_17">
+      <static>true</static>
+      <pose>-63.40 -13.71 -0.98 0.023 -0.006 0.37</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.27 0 0 0</pose>
+          <geometry><cylinder><radius>0.34</radius><length>3.14</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 4.47 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>2.51 2.51 2.51</scale></mesh></geometry>
+          <material>
+            <ambient>0.54 0.71 0.56 1</ambient>
+            <diffuse>0.75 0.99 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_18">
+      <static>true</static>
+      <pose>-61.11 14.31 -1.13 0.002 0.038 1.50</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 2.02 0 0 0</pose>
+          <geometry><cylinder><radius>0.34</radius><length>4.63</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 3.12 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>3.17 3.17 8.36</scale></mesh></geometry>
+          <material>
+            <ambient>0.58 0.53 0.49 1</ambient>
+            <diffuse>0.80 0.74 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_19">
+      <static>true</static>
+      <pose>50.51 -23.82 2.36 0.015 0.003 2.63</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.75 0 0 0</pose>
+          <geometry><cylinder><radius>0.30</radius><length>4.09</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.73 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>3.18 3.18 7.31</scale></mesh></geometry>
+          <material>
+            <ambient>0.61 0.57 0.53 1</ambient>
+            <diffuse>0.85 0.79 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_20">
+      <static>true</static>
+      <pose>-32.64 41.02 1.51 -0.005 -0.004 3.76</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 0.87 0 0 0</pose>
+          <geometry><cylinder><radius>0.24</radius><length>2.34</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 3.22 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>1.81 1.81 1.81</scale></mesh></geometry>
+          <material>
+            <ambient>0.50 0.60 0.56 1</ambient>
+            <diffuse>0.70 0.84 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_21">
+      <static>true</static>
+      <pose>63.53 65.21 5.67 0.000 -0.026 4.89</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.30 0 0 0</pose>
+          <geometry><cylinder><radius>0.23</radius><length>3.20</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.09 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>2.12 2.12 5.59</scale></mesh></geometry>
+          <material>
+            <ambient>0.54 0.64 0.49 1</ambient>
+            <diffuse>0.75 0.89 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_22">
+      <static>true</static>
+      <pose>57.77 64.66 4.43 0.011 0.009 6.02</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.33 0 0 0</pose>
+          <geometry><cylinder><radius>0.23</radius><length>3.26</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.13 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>2.49 2.49 5.72</scale></mesh></geometry>
+          <material>
+            <ambient>0.58 0.68 0.53 1</ambient>
+            <diffuse>0.80 0.94 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_23">
+      <static>true</static>
+      <pose>-48.60 53.54 2.56 0.022 0.002 0.87</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.20 0 0 0</pose>
+          <geometry><cylinder><radius>0.32</radius><length>3.00</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 4.26 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>2.39 2.39 2.39</scale></mesh></geometry>
+          <material>
+            <ambient>0.61 0.71 0.56 1</ambient>
+            <diffuse>0.85 0.99 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_24">
+      <static>true</static>
+      <pose>-69.92 8.39 -0.81 0.034 0.030 2.00</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.06 0 0 0</pose>
+          <geometry><cylinder><radius>0.19</radius><length>2.72</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 1.74 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>1.77 1.77 4.66</scale></mesh></geometry>
+          <material>
+            <ambient>0.50 0.53 0.49 1</ambient>
+            <diffuse>0.70 0.74 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_25">
+      <static>true</static>
+      <pose>46.43 6.67 2.36 0.030 0.036 3.13</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.10 0 0 0</pose>
+          <geometry><cylinder><radius>0.20</radius><length>2.79</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 1.80 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>2.09 2.09 4.81</scale></mesh></geometry>
+          <material>
+            <ambient>0.54 0.57 0.53 1</ambient>
+            <diffuse>0.75 0.79 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_26">
+      <static>true</static>
+      <pose>-58.01 25.06 -0.82 0.021 0.021 4.26</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 0.84 0 0 0</pose>
+          <geometry><cylinder><radius>0.23</radius><length>2.28</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 3.12 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>1.75 1.75 1.75</scale></mesh></geometry>
+          <material>
+            <ambient>0.58 0.60 0.56 1</ambient>
+            <diffuse>0.80 0.84 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_27">
+      <static>true</static>
+      <pose>-52.03 23.95 -0.86 -0.019 0.030 5.39</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.58 0 0 0</pose>
+          <geometry><cylinder><radius>0.27</radius><length>3.76</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.49 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>2.53 2.53 6.67</scale></mesh></geometry>
+          <material>
+            <ambient>0.61 0.64 0.49 1</ambient>
+            <diffuse>0.85 0.89 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_28">
+      <static>true</static>
+      <pose>5.50 50.18 -0.06 -0.015 0.040 0.24</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.24 0 0 0</pose>
+          <geometry><cylinder><radius>0.22</radius><length>3.07</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.00 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>2.33 2.33 5.35</scale></mesh></geometry>
+          <material>
+            <ambient>0.50 0.68 0.53 1</ambient>
+            <diffuse>0.70 0.94 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_29">
+      <static>true</static>
+      <pose>2.46 -12.54 0.35 -0.013 0.007 1.37</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 0.96 0 0 0</pose>
+          <geometry><cylinder><radius>0.26</radius><length>2.52</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 3.49 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>1.96 1.96 1.96</scale></mesh></geometry>
+          <material>
+            <ambient>0.54 0.71 0.56 1</ambient>
+            <diffuse>0.75 0.99 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_30">
+      <static>true</static>
+      <pose>-37.78 -2.32 -2.18 0.010 -0.022 2.50</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.11 0 0 0</pose>
+          <geometry><cylinder><radius>0.20</radius><length>2.82</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 1.81 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>1.84 1.84 4.86</scale></mesh></geometry>
+          <material>
+            <ambient>0.58 0.53 0.49 1</ambient>
+            <diffuse>0.80 0.74 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_31">
+      <static>true</static>
+      <pose>56.76 63.54 4.03 -0.021 0.014 3.63</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.11 0 0 0</pose>
+          <geometry><cylinder><radius>0.20</radius><length>2.82</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 1.81 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>2.11 2.11 4.86</scale></mesh></geometry>
+          <material>
+            <ambient>0.61 0.57 0.53 1</ambient>
+            <diffuse>0.85 0.79 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_32">
+      <static>true</static>
+      <pose>-40.01 -11.37 -2.27 0.006 -0.002 4.76</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.51 0 0 0</pose>
+          <geometry><cylinder><radius>0.39</radius><length>3.61</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 5.22 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>2.93 2.93 2.93</scale></mesh></geometry>
+          <material>
+            <ambient>0.50 0.60 0.56 1</ambient>
+            <diffuse>0.70 0.84 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_33">
+      <static>true</static>
+      <pose>39.85 58.17 0.40 -0.032 -0.006 5.89</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.23 0 0 0</pose>
+          <geometry><cylinder><radius>0.22</radius><length>3.05</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 1.98 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>2.02 2.02 5.31</scale></mesh></geometry>
+          <material>
+            <ambient>0.54 0.64 0.49 1</ambient>
+            <diffuse>0.75 0.89 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_34">
+      <static>true</static>
+      <pose>-10.70 23.10 0.64 0.014 0.039 0.74</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.75 0 0 0</pose>
+          <geometry><cylinder><radius>0.30</radius><length>4.11</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.74 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>3.20 3.20 7.35</scale></mesh></geometry>
+          <material>
+            <ambient>0.58 0.68 0.53 1</ambient>
+            <diffuse>0.80 0.94 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_35">
+      <static>true</static>
+      <pose>-56.22 16.47 -1.04 0.029 -0.020 1.87</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.05 0 0 0</pose>
+          <geometry><cylinder><radius>0.28</radius><length>2.69</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 3.77 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>2.12 2.12 2.12</scale></mesh></geometry>
+          <material>
+            <ambient>0.61 0.71 0.56 1</ambient>
+            <diffuse>0.85 0.99 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_36">
+      <static>true</static>
+      <pose>-43.37 21.21 -0.95 -0.018 -0.020 3.00</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.45 0 0 0</pose>
+          <geometry><cylinder><radius>0.25</radius><length>3.51</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.31 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>2.35 2.35 6.18</scale></mesh></geometry>
+          <material>
+            <ambient>0.50 0.53 0.49 1</ambient>
+            <diffuse>0.70 0.74 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_37">
+      <static>true</static>
+      <pose>59.26 20.64 1.27 0.004 -0.036 4.13</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.88 0 0 0</pose>
+          <geometry><cylinder><radius>0.32</radius><length>4.37</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.93 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>3.41 3.41 7.85</scale></mesh></geometry>
+          <material>
+            <ambient>0.54 0.57 0.53 1</ambient>
+            <diffuse>0.75 0.79 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_38">
+      <static>true</static>
+      <pose>69.90 61.11 6.03 0.034 0.028 5.26</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.53 0 0 0</pose>
+          <geometry><cylinder><radius>0.40</radius><length>3.66</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 5.30 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>2.98 2.98 2.98</scale></mesh></geometry>
+          <material>
+            <ambient>0.58 0.60 0.56 1</ambient>
+            <diffuse>0.80 0.84 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_39">
+      <static>true</static>
+      <pose>-46.72 25.02 -0.80 -0.008 -0.035 0.11</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.25 0 0 0</pose>
+          <geometry><cylinder><radius>0.22</radius><length>3.10</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.02 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>2.05 2.05 5.40</scale></mesh></geometry>
+          <material>
+            <ambient>0.61 0.64 0.49 1</ambient>
+            <diffuse>0.85 0.89 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_40">
+      <static>true</static>
+      <pose>-16.94 76.49 2.68 0.023 -0.004 1.24</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.30 0 0 0</pose>
+          <geometry><cylinder><radius>0.23</radius><length>3.20</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.09 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>2.43 2.43 5.59</scale></mesh></geometry>
+          <material>
+            <ambient>0.50 0.68 0.53 1</ambient>
+            <diffuse>0.70 0.94 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_41">
+      <static>true</static>
+      <pose>-10.78 73.60 1.95 0.004 0.017 2.37</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.55 0 0 0</pose>
+          <geometry><cylinder><radius>0.40</radius><length>3.70</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 5.36 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>3.02 3.02 3.02</scale></mesh></geometry>
+          <material>
+            <ambient>0.54 0.71 0.56 1</ambient>
+            <diffuse>0.75 0.99 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_42">
+      <static>true</static>
+      <pose>-48.33 5.56 -1.61 0.006 0.003 3.50</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.99 0 0 0</pose>
+          <geometry><cylinder><radius>0.34</radius><length>4.58</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 3.08 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>3.13 3.13 8.25</scale></mesh></geometry>
+          <material>
+            <ambient>0.58 0.53 0.49 1</ambient>
+            <diffuse>0.80 0.74 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_43">
+      <static>true</static>
+      <pose>34.72 -19.11 3.12 0.000 0.028 4.63</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.61 0 0 0</pose>
+          <geometry><cylinder><radius>0.28</radius><length>3.82</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.54 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>2.96 2.96 6.80</scale></mesh></geometry>
+          <material>
+            <ambient>0.61 0.57 0.53 1</ambient>
+            <diffuse>0.85 0.79 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_44">
+      <static>true</static>
+      <pose>-47.96 73.96 5.76 -0.025 0.008 5.76</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 0.85 0 0 0</pose>
+          <geometry><cylinder><radius>0.24</radius><length>2.29</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 3.14 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>1.77 1.77 1.77</scale></mesh></geometry>
+          <material>
+            <ambient>0.50 0.60 0.56 1</ambient>
+            <diffuse>0.70 0.84 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_45">
+      <static>true</static>
+      <pose>24.53 -0.77 3.06 0.031 -0.020 0.61</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.16 0 0 0</pose>
+          <geometry><cylinder><radius>0.21</radius><length>2.91</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 1.88 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>1.91 1.91 5.04</scale></mesh></geometry>
+          <material>
+            <ambient>0.54 0.64 0.49 1</ambient>
+            <diffuse>0.75 0.89 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_46">
+      <static>true</static>
+      <pose>13.23 38.80 0.40 0.007 0.002 1.74</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.45 0 0 0</pose>
+          <geometry><cylinder><radius>0.25</radius><length>3.50</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.31 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>2.69 2.69 6.17</scale></mesh></geometry>
+          <material>
+            <ambient>0.58 0.68 0.53 1</ambient>
+            <diffuse>0.80 0.94 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_47">
+      <static>true</static>
+      <pose>60.86 -3.96 1.59 -0.021 -0.008 2.87</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.34 0 0 0</pose>
+          <geometry><cylinder><radius>0.35</radius><length>3.27</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 4.69 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>2.64 2.64 2.64</scale></mesh></geometry>
+          <material>
+            <ambient>0.61 0.71 0.56 1</ambient>
+            <diffuse>0.85 0.99 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_48">
+      <static>true</static>
+      <pose>24.04 5.90 2.87 0.020 -0.034 4.00</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.35 0 0 0</pose>
+          <geometry><cylinder><radius>0.24</radius><length>3.30</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.16 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>2.20 2.20 5.79</scale></mesh></geometry>
+          <material>
+            <ambient>0.50 0.53 0.49 1</ambient>
+            <diffuse>0.70 0.74 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_49">
+      <static>true</static>
+      <pose>-5.84 77.84 1.87 -0.034 -0.023 5.13</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 2.02 0 0 0</pose>
+          <geometry><cylinder><radius>0.34</radius><length>4.63</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 3.12 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>3.64 3.64 8.36</scale></mesh></geometry>
+          <material>
+            <ambient>0.54 0.57 0.53 1</ambient>
+            <diffuse>0.75 0.79 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_50">
+      <static>true</static>
+      <pose>-32.87 71.13 4.17 0.030 -0.010 6.26</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.46 0 0 0</pose>
+          <geometry><cylinder><radius>0.38</radius><length>3.53</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 5.09 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>2.86 2.86 2.86</scale></mesh></geometry>
+          <material>
+            <ambient>0.58 0.60 0.56 1</ambient>
+            <diffuse>0.80 0.84 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_51">
+      <static>true</static>
+      <pose>-47.92 60.88 4.00 0.009 0.039 1.11</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.73 0 0 0</pose>
+          <geometry><cylinder><radius>0.30</radius><length>4.06</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.71 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>2.75 2.75 7.25</scale></mesh></geometry>
+          <material>
+            <ambient>0.61 0.64 0.49 1</ambient>
+            <diffuse>0.85 0.89 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_52">
+      <static>true</static>
+      <pose>21.56 -24.19 1.68 -0.016 0.013 2.24</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.84 0 0 0</pose>
+          <geometry><cylinder><radius>0.31</radius><length>4.28</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.87 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>3.34 3.34 7.68</scale></mesh></geometry>
+          <material>
+            <ambient>0.50 0.68 0.53 1</ambient>
+            <diffuse>0.70 0.94 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_53">
+      <static>true</static>
+      <pose>61.45 -11.17 1.53 -0.031 0.004 3.37</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 0.87 0 0 0</pose>
+          <geometry><cylinder><radius>0.24</radius><length>2.35</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 3.23 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>1.82 1.82 1.82</scale></mesh></geometry>
+          <material>
+            <ambient>0.54 0.71 0.56 1</ambient>
+            <diffuse>0.75 0.99 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_54">
+      <static>true</static>
+      <pose>-31.87 37.30 1.09 -0.024 0.011 4.50</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.74 0 0 0</pose>
+          <geometry><cylinder><radius>0.30</radius><length>4.09</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.73 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>2.77 2.77 7.30</scale></mesh></geometry>
+          <material>
+            <ambient>0.58 0.53 0.49 1</ambient>
+            <diffuse>0.80 0.74 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_55">
+      <static>true</static>
+      <pose>-33.04 25.32 -0.47 0.028 -0.033 5.63</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.93 0 0 0</pose>
+          <geometry><cylinder><radius>0.33</radius><length>4.45</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.99 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>3.49 3.49 8.01</scale></mesh></geometry>
+          <material>
+            <ambient>0.61 0.57 0.53 1</ambient>
+            <diffuse>0.85 0.79 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_56">
+      <static>true</static>
+      <pose>-10.70 3.50 0.02 0.022 0.011 0.48</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 0.79 0 0 0</pose>
+          <geometry><cylinder><radius>0.22</radius><length>2.18</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.96 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>1.66 1.66 1.66</scale></mesh></geometry>
+          <material>
+            <ambient>0.50 0.60 0.56 1</ambient>
+            <diffuse>0.70 0.84 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_57">
+      <static>true</static>
+      <pose>-33.33 51.35 2.51 -0.006 -0.039 1.61</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.58 0 0 0</pose>
+          <geometry><cylinder><radius>0.27</radius><length>3.76</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.49 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>2.53 2.53 6.68</scale></mesh></geometry>
+          <material>
+            <ambient>0.54 0.64 0.49 1</ambient>
+            <diffuse>0.75 0.89 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_58">
+      <static>true</static>
+      <pose>-59.47 65.96 4.37 0.004 0.027 2.74</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.93 0 0 0</pose>
+          <geometry><cylinder><radius>0.33</radius><length>4.45</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.99 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>3.48 3.48 8.01</scale></mesh></geometry>
+          <material>
+            <ambient>0.58 0.68 0.53 1</ambient>
+            <diffuse>0.80 0.94 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_59">
+      <static>true</static>
+      <pose>11.55 -9.75 1.64 -0.015 0.032 3.87</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 0.88 0 0 0</pose>
+          <geometry><cylinder><radius>0.24</radius><length>2.37</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 3.26 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>1.83 1.83 1.83</scale></mesh></geometry>
+          <material>
+            <ambient>0.61 0.71 0.56 1</ambient>
+            <diffuse>0.85 0.99 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_60">
+      <static>true</static>
+      <pose>41.46 63.65 0.81 -0.023 -0.020 5.00</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.92 0 0 0</pose>
+          <geometry><cylinder><radius>0.33</radius><length>4.44</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.98 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>3.03 3.03 7.99</scale></mesh></geometry>
+          <material>
+            <ambient>0.50 0.53 0.49 1</ambient>
+            <diffuse>0.70 0.74 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_61">
+      <static>true</static>
+      <pose>-55.61 55.35 2.83 -0.007 0.010 6.13</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.91 0 0 0</pose>
+          <geometry><cylinder><radius>0.32</radius><length>4.41</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.96 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>3.45 3.45 7.93</scale></mesh></geometry>
+          <material>
+            <ambient>0.54 0.57 0.53 1</ambient>
+            <diffuse>0.75 0.79 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_62">
+      <static>true</static>
+      <pose>-48.36 70.78 5.47 0.038 0.025 0.98</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.45 0 0 0</pose>
+          <geometry><cylinder><radius>0.38</radius><length>3.50</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 5.05 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>2.84 2.84 2.84</scale></mesh></geometry>
+          <material>
+            <ambient>0.58 0.60 0.56 1</ambient>
+            <diffuse>0.80 0.84 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_63">
+      <static>true</static>
+      <pose>53.40 -22.45 2.21 -0.013 0.034 2.11</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.76 0 0 0</pose>
+          <geometry><cylinder><radius>0.30</radius><length>4.12</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.75 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>2.80 2.80 7.37</scale></mesh></geometry>
+          <material>
+            <ambient>0.61 0.64 0.49 1</ambient>
+            <diffuse>0.85 0.89 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_64">
+      <static>true</static>
+      <pose>42.31 64.00 0.99 -0.019 0.023 3.24</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.83 0 0 0</pose>
+          <geometry><cylinder><radius>0.31</radius><length>4.27</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.86 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>3.33 3.33 7.65</scale></mesh></geometry>
+          <material>
+            <ambient>0.50 0.68 0.53 1</ambient>
+            <diffuse>0.70 0.94 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_65">
+      <static>true</static>
+      <pose>-54.87 64.83 4.52 -0.022 0.025 4.37</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.45 0 0 0</pose>
+          <geometry><cylinder><radius>0.38</radius><length>3.49</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 5.03 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>2.83 2.83 2.83</scale></mesh></geometry>
+          <material>
+            <ambient>0.54 0.71 0.56 1</ambient>
+            <diffuse>0.75 0.99 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_66">
+      <static>true</static>
+      <pose>-5.56 6.43 0.04 -0.022 -0.038 5.50</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.82 0 0 0</pose>
+          <geometry><cylinder><radius>0.31</radius><length>4.24</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.84 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>2.88 2.88 7.60</scale></mesh></geometry>
+          <material>
+            <ambient>0.58 0.53 0.49 1</ambient>
+            <diffuse>0.80 0.74 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_67">
+      <static>true</static>
+      <pose>-42.96 8.81 -1.60 0.037 -0.018 0.35</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.89 0 0 0</pose>
+          <geometry><cylinder><radius>0.32</radius><length>4.37</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.93 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>3.42 3.42 7.86</scale></mesh></geometry>
+          <material>
+            <ambient>0.61 0.57 0.53 1</ambient>
+            <diffuse>0.85 0.79 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_68">
+      <static>true</static>
+      <pose>19.81 16.17 2.56 0.003 0.035 1.48</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.54 0 0 0</pose>
+          <geometry><cylinder><radius>0.40</radius><length>3.68</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 5.33 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>3.00 3.00 3.00</scale></mesh></geometry>
+          <material>
+            <ambient>0.50 0.60 0.56 1</ambient>
+            <diffuse>0.70 0.84 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_69">
+      <static>true</static>
+      <pose>-53.85 74.95 5.79 0.037 -0.019 2.61</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.21 0 0 0</pose>
+          <geometry><cylinder><radius>0.21</radius><length>3.03</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 1.97 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>2.00 2.00 5.26</scale></mesh></geometry>
+          <material>
+            <ambient>0.54 0.64 0.49 1</ambient>
+            <diffuse>0.75 0.89 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_70">
+      <static>true</static>
+      <pose>-54.82 19.76 -0.95 -0.015 0.008 3.74</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.75 0 0 0</pose>
+          <geometry><cylinder><radius>0.30</radius><length>4.11</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.74 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>3.20 3.20 7.34</scale></mesh></geometry>
+          <material>
+            <ambient>0.58 0.68 0.53 1</ambient>
+            <diffuse>0.80 0.94 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_71">
+      <static>true</static>
+      <pose>1.60 14.68 1.91 -0.020 0.017 4.87</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.23 0 0 0</pose>
+          <geometry><cylinder><radius>0.33</radius><length>3.06</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 4.35 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>2.44 2.44 2.44</scale></mesh></geometry>
+          <material>
+            <ambient>0.61 0.71 0.56 1</ambient>
+            <diffuse>0.85 0.99 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_72">
+      <static>true</static>
+      <pose>-69.76 70.33 4.00 0.018 0.019 6.00</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.57 0 0 0</pose>
+          <geometry><cylinder><radius>0.27</radius><length>3.74</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.47 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>2.52 2.52 6.63</scale></mesh></geometry>
+          <material>
+            <ambient>0.50 0.53 0.49 1</ambient>
+            <diffuse>0.70 0.74 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_73">
+      <static>true</static>
+      <pose>23.89 12.51 2.61 0.013 -0.014 0.85</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.11 0 0 0</pose>
+          <geometry><cylinder><radius>0.20</radius><length>2.82</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 1.81 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>2.11 2.11 4.85</scale></mesh></geometry>
+          <material>
+            <ambient>0.54 0.57 0.53 1</ambient>
+            <diffuse>0.75 0.79 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_74">
+      <static>true</static>
+      <pose>-26.05 62.35 2.76 -0.016 -0.015 1.98</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.34 0 0 0</pose>
+          <geometry><cylinder><radius>0.35</radius><length>3.28</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 4.69 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>2.64 2.64 2.64</scale></mesh></geometry>
+          <material>
+            <ambient>0.58 0.60 0.56 1</ambient>
+            <diffuse>0.80 0.84 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_75">
+      <static>true</static>
+      <pose>-12.82 16.45 0.10 -0.030 -0.006 3.11</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.33 0 0 0</pose>
+          <geometry><cylinder><radius>0.23</radius><length>3.26</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.13 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>2.17 2.17 5.71</scale></mesh></geometry>
+          <material>
+            <ambient>0.61 0.64 0.49 1</ambient>
+            <diffuse>0.85 0.89 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_76">
+      <static>true</static>
+      <pose>61.65 44.76 1.81 0.009 -0.016 4.24</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.92 0 0 0</pose>
+          <geometry><cylinder><radius>0.33</radius><length>4.45</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.99 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>3.48 3.48 8.00</scale></mesh></geometry>
+          <material>
+            <ambient>0.50 0.68 0.53 1</ambient>
+            <diffuse>0.70 0.94 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_77">
+      <static>true</static>
+      <pose>6.71 -24.96 -0.10 -0.006 0.006 5.37</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.01 0 0 0</pose>
+          <geometry><cylinder><radius>0.27</radius><length>2.61</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 3.64 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>2.05 2.05 2.05</scale></mesh></geometry>
+          <material>
+            <ambient>0.54 0.71 0.56 1</ambient>
+            <diffuse>0.75 0.99 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_78">
+      <static>true</static>
+      <pose>-3.75 67.82 1.16 -0.026 -0.033 0.22</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.82 0 0 0</pose>
+          <geometry><cylinder><radius>0.31</radius><length>4.24</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.84 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>2.88 2.88 7.60</scale></mesh></geometry>
+          <material>
+            <ambient>0.58 0.53 0.49 1</ambient>
+            <diffuse>0.80 0.74 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_79">
+      <static>true</static>
+      <pose>-23.07 59.30 2.43 0.014 -0.022 1.35</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.78 0 0 0</pose>
+          <geometry><cylinder><radius>0.30</radius><length>4.15</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.77 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>3.23 3.23 7.43</scale></mesh></geometry>
+          <material>
+            <ambient>0.61 0.57 0.53 1</ambient>
+            <diffuse>0.85 0.79 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_80">
+      <static>true</static>
+      <pose>-42.12 -22.48 -1.81 -0.002 0.028 2.48</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 0.97 0 0 0</pose>
+          <geometry><cylinder><radius>0.27</radius><length>2.55</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 3.54 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>1.99 1.99 1.99</scale></mesh></geometry>
+          <material>
+            <ambient>0.50 0.60 0.56 1</ambient>
+            <diffuse>0.70 0.84 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_81">
+      <static>true</static>
+      <pose>-59.80 17.69 -1.03 -0.024 0.016 3.61</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.66 0 0 0</pose>
+          <geometry><cylinder><radius>0.28</radius><length>3.91</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.60 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>2.65 2.65 6.97</scale></mesh></geometry>
+          <material>
+            <ambient>0.54 0.64 0.49 1</ambient>
+            <diffuse>0.75 0.89 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_82">
+      <static>true</static>
+      <pose>21.85 -24.43 1.69 0.022 -0.031 4.74</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.78 0 0 0</pose>
+          <geometry><cylinder><radius>0.30</radius><length>4.15</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.77 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>3.23 3.23 7.43</scale></mesh></geometry>
+          <material>
+            <ambient>0.58 0.68 0.53 1</ambient>
+            <diffuse>0.80 0.94 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_83">
+      <static>true</static>
+      <pose>64.12 28.35 0.99 -0.020 0.028 5.87</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 0.82 0 0 0</pose>
+          <geometry><cylinder><radius>0.23</radius><length>2.25</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="crown_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 3.07 0 0 0</pose>
+          <geometry><mesh><uri>meshes/broadleaf_crown.obj</uri><scale>1.73 1.73 1.73</scale></mesh></geometry>
+          <material>
+            <ambient>0.61 0.71 0.56 1</ambient>
+            <diffuse>0.85 0.99 0.78 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_84">
+      <static>true</static>
+      <pose>-6.10 57.55 1.11 0.039 0.008 0.72</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.69 0 0 0</pose>
+          <geometry><cylinder><radius>0.29</radius><length>3.99</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.66 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_a.obj</uri><scale>2.70 2.70 7.11</scale></mesh></geometry>
+          <material>
+            <ambient>0.50 0.53 0.49 1</ambient>
+            <diffuse>0.70 0.74 0.68 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="pine_tree_85">
+      <static>true</static>
+      <pose>63.01 66.82 5.84 0.018 0.000 1.85</pose>
+      <link name="link">
+        <visual name="trunk">
+          <cast_shadows>false</cast_shadows>
+          <pose>0 0 1.64 0 0 0</pose>
+          <geometry><cylinder><radius>0.28</radius><length>3.88</length></cylinder></geometry>
+          <material>
+            <ambient>0.65 0.59 0.53 1</ambient>
+            <diffuse>0.90 0.82 0.74 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/bark.png</albedo_map>
+              <normal_map>textures/bark_normal.png</normal_map>
+              <roughness>0.95</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+        
+        <visual name="canopy_main">
+          <cast_shadows>true</cast_shadows>
+          <pose>0 0 2.58 0 0 0</pose>
+          <geometry><mesh><uri>meshes/pine_canopy_b.obj</uri><scale>3.01 3.01 6.91</scale></mesh></geometry>
+          <material>
+            <ambient>0.54 0.57 0.53 1</ambient>
+            <diffuse>0.75 0.79 0.73 1</diffuse>
+            <pbr><metal>
+              <albedo_map>textures/foliage.png</albedo_map>
+              <roughness>0.88</roughness>
+              <metalness>0.0</metalness>
+            </metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+    
+    <model name="rock_0">
+      <static>true</static>
+      <pose>33.06 27.19 1.72 0 0 4.67</pose>
+      <link name="link">
+        <visual name="boulder">
+          <cast_shadows>false</cast_shadows>
+          <geometry><mesh><uri>meshes/rock_angular.obj</uri><scale>1.47 1.47 1.25</scale></mesh></geometry>
+          <material><ambient>0.22 0.24 0.20 1</ambient><diffuse>0.34 0.36 0.31 1</diffuse><pbr><metal><roughness>0.95</roughness><metalness>0.0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="rock_2">
+      <static>true</static>
+      <pose>-25.28 34.10 0.98 0 0 3.27</pose>
+      <link name="link">
+        <visual name="boulder">
+          <cast_shadows>false</cast_shadows>
+          <geometry><mesh><uri>meshes/rock_angular.obj</uri><scale>1.36 1.36 1.16</scale></mesh></geometry>
+          <material><ambient>0.22 0.24 0.20 1</ambient><diffuse>0.34 0.36 0.31 1</diffuse><pbr><metal><roughness>0.95</roughness><metalness>0.0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="rock_3">
+      <static>true</static>
+      <pose>12.67 6.14 2.41 0 0 1.79</pose>
+      <link name="link">
+        <visual name="boulder">
+          <cast_shadows>false</cast_shadows>
+          <geometry><mesh><uri>meshes/rock_angular.obj</uri><scale>0.81 0.81 0.69</scale></mesh></geometry>
+          <material><ambient>0.22 0.24 0.20 1</ambient><diffuse>0.34 0.36 0.31 1</diffuse><pbr><metal><roughness>0.95</roughness><metalness>0.0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="rock_4">
+      <static>true</static>
+      <pose>-22.83 9.62 -1.50 0 0 0.87</pose>
+      <link name="link">
+        <visual name="boulder">
+          <cast_shadows>false</cast_shadows>
+          <geometry><mesh><uri>meshes/rock_angular.obj</uri><scale>1.18 1.18 1.00</scale></mesh></geometry>
+          <material><ambient>0.22 0.24 0.20 1</ambient><diffuse>0.34 0.36 0.31 1</diffuse><pbr><metal><roughness>0.95</roughness><metalness>0.0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="rock_5">
+      <static>true</static>
+      <pose>-26.87 38.43 1.49 0 0 0.40</pose>
+      <link name="link">
+        <visual name="boulder">
+          <cast_shadows>false</cast_shadows>
+          <geometry><mesh><uri>meshes/rock_angular.obj</uri><scale>1.32 1.32 1.12</scale></mesh></geometry>
+          <material><ambient>0.22 0.24 0.20 1</ambient><diffuse>0.34 0.36 0.31 1</diffuse><pbr><metal><roughness>0.95</roughness><metalness>0.0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="rock_7">
+      <static>true</static>
+      <pose>-8.42 0.93 -0.04 0 0 5.68</pose>
+      <link name="link">
+        <visual name="boulder">
+          <cast_shadows>false</cast_shadows>
+          <geometry><mesh><uri>meshes/rock_angular.obj</uri><scale>1.09 1.09 0.92</scale></mesh></geometry>
+          <material><ambient>0.22 0.24 0.20 1</ambient><diffuse>0.34 0.36 0.31 1</diffuse><pbr><metal><roughness>0.95</roughness><metalness>0.0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="rock_8">
+      <static>true</static>
+      <pose>8.41 38.56 0.17 0 0 4.81</pose>
+      <link name="link">
+        <visual name="boulder">
+          <cast_shadows>false</cast_shadows>
+          <geometry><mesh><uri>meshes/rock_angular.obj</uri><scale>1.44 1.44 1.22</scale></mesh></geometry>
+          <material><ambient>0.22 0.24 0.20 1</ambient><diffuse>0.34 0.36 0.31 1</diffuse><pbr><metal><roughness>0.95</roughness><metalness>0.0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="rock_9">
+      <static>true</static>
+      <pose>-11.96 -14.55 -0.34 0 0 4.73</pose>
+      <link name="link">
+        <visual name="boulder">
+          <cast_shadows>false</cast_shadows>
+          <geometry><mesh><uri>meshes/rock_angular.obj</uri><scale>1.03 1.03 0.88</scale></mesh></geometry>
+          <material><ambient>0.22 0.24 0.20 1</ambient><diffuse>0.34 0.36 0.31 1</diffuse><pbr><metal><roughness>0.95</roughness><metalness>0.0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="rock_10">
+      <static>true</static>
+      <pose>35.34 58.41 -0.16 0 0 4.69</pose>
+      <link name="link">
+        <visual name="boulder">
+          <cast_shadows>false</cast_shadows>
+          <geometry><mesh><uri>meshes/rock_angular.obj</uri><scale>1.09 1.09 0.92</scale></mesh></geometry>
+          <material><ambient>0.22 0.24 0.20 1</ambient><diffuse>0.34 0.36 0.31 1</diffuse><pbr><metal><roughness>0.95</roughness><metalness>0.0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="rock_11">
+      <static>true</static>
+      <pose>4.61 31.45 0.73 0 0 1.38</pose>
+      <link name="link">
+        <visual name="boulder">
+          <cast_shadows>false</cast_shadows>
+          <geometry><mesh><uri>meshes/rock_angular.obj</uri><scale>0.93 0.93 0.79</scale></mesh></geometry>
+          <material><ambient>0.22 0.24 0.20 1</ambient><diffuse>0.34 0.36 0.31 1</diffuse><pbr><metal><roughness>0.95</roughness><metalness>0.0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="rock_12">
+      <static>true</static>
+      <pose>-6.42 -12.77 -0.06 0 0 4.27</pose>
+      <link name="link">
+        <visual name="boulder">
+          <cast_shadows>false</cast_shadows>
+          <geometry><mesh><uri>meshes/rock_angular.obj</uri><scale>1.02 1.02 0.87</scale></mesh></geometry>
+          <material><ambient>0.22 0.24 0.20 1</ambient><diffuse>0.34 0.36 0.31 1</diffuse><pbr><metal><roughness>0.95</roughness><metalness>0.0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="rock_13">
+      <static>true</static>
+      <pose>-9.57 -2.29 -0.03 0 0 0.80</pose>
+      <link name="link">
+        <visual name="boulder">
+          <cast_shadows>false</cast_shadows>
+          <geometry><mesh><uri>meshes/rock_angular.obj</uri><scale>1.12 1.12 0.96</scale></mesh></geometry>
+          <material><ambient>0.22 0.24 0.20 1</ambient><diffuse>0.34 0.36 0.31 1</diffuse><pbr><metal><roughness>0.95</roughness><metalness>0.0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ArduPilot UAV with 3D Gimbal + GstCameraPlugin -->
+    <include>
+      <uri>model://iris_with_gimbal</uri>
+      <pose degrees="true">0 0 0.195 0 0 90</pose>
+    </include>
+  </world>
+</sdf>

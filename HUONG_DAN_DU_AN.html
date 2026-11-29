@@ -1,0 +1,1102 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FireWatch UAV — Hồ sơ dự án</title><style>body{margin:0;background:#f5f7f7;color:#21393b;font:16px/1.7 "Segoe UI",Arial,sans-serif}aside{position:fixed;top:0;bottom:0;left:0;width:240px;padding:30px;background:#113137;color:#e4eee9;box-sizing:border-box}aside a{display:block;color:#b8d5ca;text-decoration:none;margin:15px 0;font-size:14px}main{margin-left:240px;max-width:1050px;padding:40px 50px}section{background:white;padding:32px;margin-bottom:30px;border:1px solid #e0e8e5;border-radius:12px;scroll-margin-top:25px}h1{font-size:29px;line-height:1.3}h2{font-size:21px;margin-top:30px;color:#255648}table{border-collapse:collapse;width:100%;font-size:13px;margin:20px 0}td,th{padding:11px;text-align:left;border:1px solid #dce5e2}th{background:#edf4ef}pre{overflow:auto;background:#eff3f4;border-radius:6px;padding:18px;font-size:12px;line-height:1.5}code{font-size:.9em}img{width:100%;border:1px solid #d9e3df;border-radius:8px}a{color:#327559}header p{color:#6d8880}details{margin-bottom:25px}summary{cursor:pointer;font-weight:600}@media(max-width:800px){aside{position:static;width:auto}main{margin:0;padding:15px}section{padding:18px}table{display:block;overflow:auto}}@media print{aside{display:none}main{margin:0;padding:0;max-width:none}section{border:0;padding:0;break-before:page}pre{white-space:pre-wrap}h1,h2{break-after:avoid}}</style><aside><h2 style="color:#d5e9df">FireWatch UAV</h2><p>Hồ sơ dự án 1.0</p><a href="#part0">1. Chạy phần mềm</a><a href="#part1">2. Định hướng và kế hoạch</a><a href="#part2">3. Yêu cầu và thiết kế</a><a href="#part3">4. Huấn luyện AI</a><a href="#part4">5. Kế hoạch kiểm thử</a><a href="#part5">6. Kết quả kiểm thử</a><a href="#part6">7. Kịch bản thuyết trình</a></aside><main><header><h1>Phần mềm phát hiện báo cháy dùng camera UAV</h1><p>Bản mẫu chạy thử và tài liệu môn Công nghệ phần mềm · 03/10/2026</p><p>Mở file này bằng Chrome hoặc Edge. Đọc mục 1 để chạy phần mềm. Sơ đồ được cung cấp dưới dạng mã Mermaid trong mục thiết kế; có thể xem bản dựng bằng trình xem Markdown hỗ trợ Mermaid.</p></header><details><summary>Xem ảnh giao diện đã chạy kiểm thử</summary><img src="docs/images/dashboard.png" alt="Giao diện demo đã chạy kiểm thử"></details><section id="part0"><h1>Phần mềm phát hiện báo cháy dùng camera UAV</h1>
+<p><strong>FireWatch UAV — bản mẫu học tập 1.0</strong></p>
+<p>Dự án môn Công nghệ phần mềm: nhận hình ảnh, phân tích dấu hiệu nghi có cháy, tạo sự kiện, lưu ảnh minh chứng và cho người vận hành xác nhận. Bản này ưu tiên dễ chạy, dễ giải thích và có đủ luồng nghiệp vụ để phát triển tiếp.</p>
+<h2>Chạy nhanh trên Windows</h2>
+<ol>
+<li>Cài Python 3.11 bản 64-bit từ https://www.python.org/downloads/ và chọn <strong>Add Python to PATH</strong>. Cần có Python Launcher (<code>py</code>).</li>
+<li>Giải nén toàn bộ thư mục, không chạy bên trong ZIP.</li>
+<li>Nhấp đúp <code>start_windows.bat</code>. Lần đầu cần Internet để cài thư viện.</li>
+<li>Giữ cửa sổ lệnh mở. Truy cập http://127.0.0.1:5000 bằng Chrome hoặc Edge.</li>
+<li>Giữ nguồn <strong>Cảnh tổng hợp có sẵn</strong>, bộ phát hiện <strong>Màu sắc</strong>, bấm <strong>Bắt đầu giám sát</strong>.</li>
+<li>Khoảng giây thứ 7 sẽ xuất hiện sự kiện. Xem ảnh, ghi chú, chọn <strong>Xác nhận đúng</strong> hoặc <strong>Báo nhầm</strong>, thử <strong>Xuất CSV</strong>.</li>
+<li>Bấm <strong>Dừng giám sát</strong>; đóng server bằng Ctrl+C trong cửa sổ lệnh.</li>
+</ol>
+<p>Cảnh mẫu có hình dạng ngọn lửa vẽ bằng chương trình. Đây không phải video UAV thực tế và không dùng để đo độ chính xác AI.</p>
+<h2>Chạy thủ công trong VS Code</h2>
+<p>Mở thư mục dự án và Terminal:</p>
+<pre><code class="language-powershell">py -3.11 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe app.py
+</code></pre>
+<p>Linux/macOS:</p>
+<pre><code class="language-bash">python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python app.py
+</code></pre>
+<p>Nếu máy có Python 3.12, có thể thay <code>py -3.11</code> bằng <code>py -3.12</code>. Các kiểm thử tự động của bản bàn giao chạy trên Linux/Python 3.12; chưa thử trực tiếp trên Windows.</p>
+<h2>Những gì đã triển khai</h2>
+<table>
+<thead>
+<tr>
+<th>Chức năng</th>
+<th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dashboard tiếng Việt, trạng thái, FPS và ảnh có khung phát hiện</td>
+<td>Có</td>
+</tr>
+<tr>
+<td>Nguồn cảnh tổng hợp</td>
+<td>Có, chạy không cần UAV</td>
+</tr>
+<tr>
+<td>Tải video MP4/AVI/MOV/MKV tối đa 300 MB</td>
+<td>Có; phụ thuộc codec OpenCV hỗ trợ</td>
+</tr>
+<tr>
+<td>Webcam, luồng RTSP/HTTP(S)</td>
+<td>Có đường tích hợp; cần thiết bị thực để kiểm tra</td>
+</tr>
+<tr>
+<td>Phát hiện vùng màu nóng</td>
+<td>Có, chỉ là baseline DEMO</td>
+</tr>
+<tr>
+<td>Nhận diện lửa/khói bằng YOLO</td>
+<td>Có adapter và script train/evaluate; chưa kèm best.pt</td>
+</tr>
+<tr>
+<td>Chờ dấu hiệu liên tục trước khi cảnh báo</td>
+<td>Có</td>
+</tr>
+<tr>
+<td>Một sự kiện cho mỗi đợt dấu hiệu liên tục</td>
+<td>Có, toàn khung hình; chưa tracking từng đám cháy</td>
+</tr>
+<tr>
+<td>Lưu SQLite, ảnh minh chứng, xác nhận và ghi chú</td>
+<td>Có</td>
+</tr>
+<tr>
+<td>Âm báo trình duyệt, xuất CSV</td>
+<td>Có; âm báo cần bật checkbox</td>
+</tr>
+<tr>
+<td>GPS vị trí đám cháy, điều khiển UAV</td>
+<td>Chưa triển khai</td>
+</tr>
+<tr>
+<td>Email/SMS, tài khoản nhiều người dùng</td>
+<td>Chưa triển khai</td>
+</tr>
+</tbody>
+</table>
+<h2>Hai chế độ phát hiện</h2>
+<p><strong>Màu sắc:</strong> chuyển ảnh sang HSV → lọc dải màu nóng → bỏ vùng nhỏ → vẽ bounding box. Điểm hiển thị là <strong>tỷ lệ diện tích vùng / khung hình</strong>, không phải xác suất cháy. Áo cam, mái nhà đỏ, mặt trời có thể gây báo nhầm. Không nhận diện khói. Nên dùng chế độ này để trình diễn quy trình phần mềm.</p>
+<p><strong>YOLO:</strong> nạp <code>models/best.pt</code> do nhóm huấn luyện và kiểm chứng, lọc lớp có tên <code>fire</code>/<code>smoke</code>. Nếu chưa có mô hình sẽ báo lỗi rõ ràng, không tự đổi sang chế độ màu. Script huấn luyện và hướng dẫn ở <code>docs/AI_TRAINING.md</code>. Không công bố precision/recall khi chưa đánh giá.</p>
+<h2>Dùng video quay sẵn</h2>
+<p>Chọn <strong>Tải video từ máy</strong> → chọn video → chờ thông báo đã tải → bắt đầu. Có sẵn <code>data/demo_synthetic.avi</code> để thử cùng một kịch bản qua đường tải video. Có thể tạo lại bằng:</p>
+<pre><code class="language-powershell">.venv\Scripts\python.exe scripts\make_demo.py
+</code></pre>
+<p>Thời gian xác nhận đối với tệp video tính theo mốc video (<code>frame_index / fps</code>). Nếu máy xử lý chậm, phát lại sẽ chậm theo; không bỏ khung để chạy kịp thời gian thực. Tệp có tốc độ khung hình biến đổi cần chuyển sang FPS cố định để mốc thời gian chính xác.</p>
+<h2>Kết nối UAV thật</h2>
+<p>Không mặc định mọi drone đều có RTSP. Xác định model UAV và bộ điều khiển trước:</p>
+<ul>
+<li>Nếu nhà sản xuất cung cấp URL RTSP/HTTP tương thích OpenCV: máy tính cùng mạng, nhập URL ở mục luồng camera.</li>
+<li>Nếu bộ điều khiển có đầu ra HDMI: dùng thiết bị capture HDMI–USB, hệ điều hành nhận như webcam.</li>
+<li>Nếu chỉ có SDK riêng: cần viết adapter tương ứng; bản này chưa tích hợp SDK nhà sản xuất.</li>
+<li>Nếu chưa có phần cứng: dùng video quay từ UAV để kiểm tra pipeline.</li>
+</ul>
+<p>MVP không điều khiển bay và không đọc tọa độ. Tọa độ UAV không tự động là tọa độ đám cháy; muốn xác định vị trí mục tiêu cần thêm góc camera, độ cao và mô hình chiếu mặt đất.</p>
+<h2>Cấu trúc</h2>
+<table>
+<thead>
+<tr>
+<th>Đường dẫn</th>
+<th>Vai trò</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app.py</code></td>
+<td>Flask API, kiểm tra đầu vào, upload và export</td>
+</tr>
+<tr>
+<td><code>firewatch/engine.py</code></td>
+<td>Luồng đọc video, suy luận, cảnh báo và lưu ảnh</td>
+</tr>
+<tr>
+<td><code>firewatch/detector.py</code></td>
+<td>Detector màu, adapter YOLO, AlarmGate</td>
+</tr>
+<tr>
+<td><code>firewatch/storage.py</code></td>
+<td>Cơ sở dữ liệu SQLite</td>
+</tr>
+<tr>
+<td><code>firewatch/demo.py</code></td>
+<td>Cảnh tổng hợp tái lập được</td>
+</tr>
+<tr>
+<td><code>templates/</code>, <code>static/</code></td>
+<td>Giao diện tiếng Việt</td>
+</tr>
+<tr>
+<td><code>tests/</code></td>
+<td>Kiểm thử đơn vị và tích hợp</td>
+</tr>
+<tr>
+<td><code>docs/PROJECT_PLAN.md</code></td>
+<td>Đề xuất, phạm vi, phân công và tiến độ</td>
+</tr>
+<tr>
+<td><code>docs/SRS_DESIGN.md</code></td>
+<td>Yêu cầu, use case, dữ liệu, sơ đồ Mermaid</td>
+</tr>
+<tr>
+<td><code>docs/AI_TRAINING.md</code></td>
+<td>Chuẩn bị dữ liệu, huấn luyện và đánh giá</td>
+</tr>
+<tr>
+<td><code>docs/TEST_PLAN.md</code>, <code>docs/TEST_RESULTS.md</code></td>
+<td>Ca kiểm thử và kết quả thực hiện</td>
+</tr>
+<tr>
+<td><code>docs/DEMO_SCRIPT.md</code></td>
+<td>Kịch bản trình bày và giải thích code</td>
+</tr>
+</tbody>
+</table>
+<h2>Kiểm thử</h2>
+<pre><code class="language-powershell">.venv\Scripts\python.exe -m pip install pytest
+.venv\Scripts\python.exe -m pytest -q
+</code></pre>
+<h2>Lưu dữ liệu và giới hạn</h2>
+<ul>
+<li>Sự kiện ở <code>data/events.db</code>, ảnh ở <code>data/snapshots/</code>, video tải lên ở <code>data/uploads/</code>.</li>
+<li>Danh sách giao diện hiện tối đa 200 sự kiện mới nhất; CSV xuất tối đa 1.000.000 sự kiện.</li>
+<li>Dữ liệu không tự xóa. Dừng phần mềm trước khi sao lưu hoặc dọn thư mục <code>data/</code>. Không xóa ảnh nếu cần giữ minh chứng.</li>
+<li>Chỉ một nguồn và một mô hình hoạt động tại một thời điểm. Nhiều tab trình duyệt cùng điều khiển một phiên server.</li>
+<li>Cảnh báo được gộp theo toàn khung hình; chưa phân biệt hai vùng cháy khác nhau bằng object tracking.</li>
+<li>Chế độ luồng có timeout kết nối/đọc 5 giây, phụ thuộc FFmpeg. Chưa tự reconnect. USB camera có thể chờ driver lâu hơn; khi không dừng được cần xử lý thiết bị hoặc khởi động lại server.</li>
+<li>Flask chạy ở loopback <code>127.0.0.1</code>, debug tắt. Không mở ra Internet. Bản dùng nhiều người cần authentication, deployment server và kiểm soát phân quyền riêng.</li>
+<li>Máy chủ xử lý mỗi khung; trình duyệt lấy ảnh khoảng 6 lần/giây, nên FPS xử lý và độ mượt giao diện không đồng nhất.</li>
+<li>Đây là nguyên mẫu học tập, chưa thay thế hệ thống báo cháy đã được kiểm định.</li>
+</ul>
+<h2>Tài liệu tham khảo chính</h2>
+<ul>
+<li>OpenCV HSV threshold: https://docs.opencv.org/4.x/da/d97/tutorial_threshold_inRange.html</li>
+<li>Ultralytics detection: https://docs.ultralytics.com/tasks/detect/</li>
+<li>Ultralytics training: https://docs.ultralytics.com/modes/train/</li>
+<li>D-Fire (tham khảo dữ liệu, kiểm tra giấy phép trước khi dùng): https://github.com/gaia-solutions-on-demand/DFireDataset</li>
+<li>Flask: https://flask.palletsprojects.com/en/stable/quickstart/</li>
+</ul>
+<p>Thư viện bên thứ ba giữ giấy phép riêng. Ultralytics có điều khoản AGPL/Enterprise; kiểm tra điều kiện áp dụng nếu dự án được phát hành hoặc thương mại hóa.</p></section><section id="part1"><h1>Định hướng dự án</h1>
+<h2>Mục tiêu và cách tiếp cận</h2>
+<p>Tên theo phân công: <strong>Phần mềm phát hiện báo cháy dùng camera UAV</strong>.</p>
+<p>Xây dựng hệ thống hỗ trợ người vận hành giám sát video từ UAV, phát hiện dấu hiệu lửa hoặc khói, kiểm tra cảnh báo và tra cứu lịch sử. Giai đoạn đầu xử lý trên laptop để giảm độ phức tạp phần cứng. Không giả định đã có UAV hoặc dữ liệu huấn luyện vì người dùng chưa cung cấp.</p>
+<p>Đối với môn Công nghệ phần mềm, sản phẩm cần thể hiện đầy đủ chu trình: khảo sát yêu cầu → đặc tả → thiết kế → lập trình → kiểm thử → quản lý phiên bản → trình diễn. AI là một thành phần của hệ thống; không thay thế việc xây dựng nghiệp vụ và kiểm thử phần mềm.</p>
+<h2>Người sử dụng</h2>
+<ul>
+<li>Người vận hành: chọn nguồn, giám sát, kiểm tra ảnh và xác nhận cảnh báo.</li>
+<li>Người phụ trách kỹ thuật: cấu hình ngưỡng, chuẩn bị mô hình, kiểm tra thiết bị và dữ liệu.</li>
+<li>Giảng viên: kiểm tra yêu cầu, bản thiết kế, cách nhóm phân chia và bằng chứng kiểm thử.</li>
+</ul>
+<p>Hai vai trò đầu là vai trò nghiệp vụ; MVP chưa có tài khoản hay phân quyền kỹ thuật.</p>
+<h2>Công nghệ được chọn</h2>
+<table>
+<thead>
+<tr>
+<th>Thành phần</th>
+<th>Công nghệ</th>
+<th>Lý do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Xử lý ảnh</td>
+<td>Python + OpenCV</td>
+<td>Đọc video, xử lý màu, vẽ khung</td>
+</tr>
+<tr>
+<td>AI tùy chọn</td>
+<td>Ultralytics YOLO</td>
+<td>Có giao diện train/predict cho bộ dữ liệu tùy chỉnh</td>
+</tr>
+<tr>
+<td>Dịch vụ cục bộ</td>
+<td>Flask</td>
+<td>Ít lớp, dễ giải thích và kiểm thử</td>
+</tr>
+<tr>
+<td>Giao diện</td>
+<td>HTML/CSS/JavaScript</td>
+<td>Không cần build frontend hoặc Node.js để chạy</td>
+</tr>
+<tr>
+<td>Dữ liệu</td>
+<td>SQLite và tệp JPEG</td>
+<td>Dễ triển khai trên một laptop</td>
+</tr>
+<tr>
+<td>Kiểm thử</td>
+<td>pytest, trình duyệt</td>
+<td>Kiểm tra logic và thao tác người dùng</td>
+</tr>
+</tbody>
+</table>
+<p>Đây là kiến trúc monolith có chia mô-đun, phù hợp nhóm sinh viên. Chưa cần microservices, cloud hoặc ứng dụng mobile.</p>
+<h2>Các mức hoàn thành</h2>
+<p><strong>Mức 1 — bản mẫu đã xây dựng:</strong> demo/video → vùng nghi vấn → cảnh báo → ảnh minh chứng → xác nhận → lịch sử/CSV. Có bộ lọc màu để kiểm thử đường đi dữ liệu.</p>
+<p><strong>Mức 2 — mục tiêu bản nộp có AI:</strong> nhóm chuẩn bị dữ liệu lửa/khói, huấn luyện, đưa best.pt vào ứng dụng, đánh giá trên video chưa dùng huấn luyện và ghi rõ false positives/false negatives. Mô hình chưa được huấn luyện trong gói bàn giao này.</p>
+<p><strong>Mức 3 — tích hợp UAV thật:</strong> xác minh đường truyền hình, thử mất kết nối và đo độ trễ đầu-cuối. Chỉ làm khi thầy yêu cầu và có phần cứng.</p>
+<p><strong>Mở rộng sau:</strong> object tracking, nhiều UAV, tài khoản, phân quyền, bản đồ, lịch sử chỉnh sửa, âm báo lặp, thông báo ngoài hệ thống, camera nhiệt. GPS cần thiết kế định vị riêng.</p>
+<h2>Kế hoạch 6 tuần gợi ý</h2>
+<table>
+<thead>
+<tr>
+<th>Tuần</th>
+<th>Kết quả cần bàn giao</th>
+<th>Điều kiện hoàn thành</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Khảo sát, SRS, phạm vi, use case</td>
+<td>Thầy/nhóm xác nhận video hay UAV thật, có yêu cầu AI không</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Thiết kế UI, mô-đun, DB, prototype</td>
+<td>Chạy demo và tạo sự kiện được</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Upload, video, xác nhận, export, kiểm thử</td>
+<td>Các luồng chính và lỗi đầu vào hoạt động</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Dữ liệu, train và validation AI</td>
+<td>Có checkpoint và model card với nguồn dữ liệu</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Test độc lập, UAV/capture nếu có</td>
+<td>Có bảng precision/recall và thử mất nguồn</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Sửa lỗi, báo cáo, slide, video demo</td>
+<td>Mỗi thành viên giải thích được phần mình làm</td>
+</tr>
+</tbody>
+</table>
+<p>Nếu chỉ có 3–4 tuần: gộp tuần 1–2, tuần 3–4; ưu tiên một nguồn video và một mô hình được đánh giá thay vì nhiều tính năng phụ.</p>
+<h2>Phân công mẫu cho 4 thành viên</h2>
+<table>
+<thead>
+<tr>
+<th>Người</th>
+<th>Trách nhiệm chính</th>
+<th>Sản phẩm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>Phân tích yêu cầu, use case, quản lý tiến độ</td>
+<td>SRS, sơ đồ, backlog, báo cáo</td>
+</tr>
+<tr>
+<td>B</td>
+<td>Video, detector, chuẩn bị/đánh giá AI</td>
+<td>Engine, best.pt, model card, số liệu</td>
+</tr>
+<tr>
+<td>C</td>
+<td>Giao diện, API, trạng thái và xác nhận</td>
+<td>Dashboard, form, luồng sử dụng</td>
+</tr>
+<tr>
+<td>D</td>
+<td>SQLite, export, kiểm thử và đóng gói</td>
+<td>DB, test suite, test report, hướng dẫn</td>
+</tr>
+</tbody>
+</table>
+<p>Review chéo theo cặp A–C và B–D. Tất cả thành viên chạy demo và biết mô tả các giới hạn. Nếu nhóm ít người, gộp A với C, B với D.</p>
+<h2>Backlog ưu tiên</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Công việc</th>
+<th>Ưu tiên</th>
+<th>Tình trạng trong bản này</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B01</td>
+<td>Demo và nguồn video</td>
+<td>P0</td>
+<td>Đã có</td>
+</tr>
+<tr>
+<td>B02</td>
+<td>Cảnh báo có thời gian xác nhận</td>
+<td>P0</td>
+<td>Đã có</td>
+</tr>
+<tr>
+<td>B03</td>
+<td>Ảnh, lịch sử, người dùng xác nhận</td>
+<td>P0</td>
+<td>Đã có</td>
+</tr>
+<tr>
+<td>B04</td>
+<td>Kiểm thử, hướng dẫn, báo lỗi nguồn</td>
+<td>P0</td>
+<td>Đã có, xem kết quả</td>
+</tr>
+<tr>
+<td>B05</td>
+<td>Thu thập và gán nhãn dữ liệu UAV</td>
+<td>P0 cho bản AI</td>
+<td>Chưa có dữ liệu thực</td>
+</tr>
+<tr>
+<td>B06</td>
+<td>Train, đánh giá độc lập và model card</td>
+<td>P0 cho bản AI</td>
+<td>Có script, chưa chạy train</td>
+</tr>
+<tr>
+<td>B07</td>
+<td>Thử camera/RTSP trên thiết bị thật</td>
+<td>P1</td>
+<td>Có adapter, chưa thử</td>
+</tr>
+<tr>
+<td>B08</td>
+<td>Gán vị trí mục tiêu lên bản đồ</td>
+<td>P2</td>
+<td>Chưa triển khai</td>
+</tr>
+</tbody>
+</table>
+<h2>Rủi ro và cách xử lý</h2>
+<table>
+<thead>
+<tr>
+<th>Rủi ro</th>
+<th>Tác động</th>
+<th>Hành động</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Không có UAV</td>
+<td>Không demo luồng thật</td>
+<td>Xin thầy cho phép video quay sẵn</td>
+</tr>
+<tr>
+<td>Dataset không giống góc nhìn từ trên cao</td>
+<td>AI kém khi chuyển sang UAV</td>
+<td>Bổ sung video UAV và test độc lập</td>
+</tr>
+<tr>
+<td>Ánh sáng, hoàng hôn, áo cam</td>
+<td>Báo nhầm</td>
+<td>Dữ liệu negative, đánh giá FP/giờ, người xác nhận</td>
+</tr>
+<tr>
+<td>Đám cháy nhỏ, bị che, khói mỏng</td>
+<td>Bỏ sót</td>
+<td>Test theo kích thước, khoảng cách; thử độ phân giải</td>
+</tr>
+<tr>
+<td>Máy không có GPU</td>
+<td>Train chậm</td>
+<td>Train trên tài nguyên được cấp; chạy suy luận CPU nếu đạt yêu cầu</td>
+</tr>
+<tr>
+<td>Mất video</td>
+<td>Không giám sát được</td>
+<td>Trạng thái ERROR, người vận hành kết nối lại</td>
+</tr>
+<tr>
+<td>Thay đổi yêu cầu muộn</td>
+<td>Không kịp nghiệm thu</td>
+<td>Chốt tiêu chí và quản lý change request</td>
+</tr>
+</tbody>
+</table>
+<h2>Các câu cần hỏi thầy sớm</h2>
+<ol>
+<li>Bắt buộc có UAV thật hay cho phép mô phỏng bằng video?</li>
+<li>Bắt buộc AI phát hiện cả lửa và khói hay chỉ yêu cầu chức năng phần mềm?</li>
+<li>Hồ sơ cần SRS, UML, ERD, test report, slide ở định dạng nào?</li>
+<li>Thời hạn, số thành viên và tiêu chí chấm điểm cụ thể?</li>
+</ol>
+<p>Chưa có thông tin này nên kế hoạch trên là đề xuất, không khẳng định đã đủ mọi yêu cầu của giảng viên.</p></section><section id="part2"><h1>Đặc tả yêu cầu và thiết kế hệ thống</h1>
+<p>Phiên bản 1.0, ngày 03/10/2026. Phạm vi: một người vận hành trên laptop, một nguồn video tại một thời điểm. Các chức năng tương lai không được tính là đã triển khai.</p>
+<h2>Yêu cầu chức năng</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Yêu cầu</th>
+<th>Điều kiện nghiệm thu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR01</td>
+<td>Chọn nguồn demo/video/camera/stream</td>
+<td>Chọn đúng nguồn; video không hợp lệ bị từ chối</td>
+</tr>
+<tr>
+<td>FR02</td>
+<td>Bắt đầu và dừng xử lý</td>
+<td>Trạng thái thay đổi, không tạo hai worker chạy song song</td>
+</tr>
+<tr>
+<td>FR03</td>
+<td>Hiển thị khung hình, vùng nghi vấn, FPS</td>
+<td>Khung cập nhật; nhãn đúng chế độ</td>
+</tr>
+<tr>
+<td>FR04</td>
+<td>Cấu hình ngưỡng</td>
+<td>Giá trị ngoài khoảng, NaN, nguồn sai bị từ chối</td>
+</tr>
+<tr>
+<td>FR05</td>
+<td>Xác nhận theo thời gian</td>
+<td>Chỉ tạo cảnh báo khi dấu hiệu liên tục đủ T giây</td>
+</tr>
+<tr>
+<td>FR06</td>
+<td>Chống trùng theo đợt</td>
+<td>Không tạo liên tiếp nhiều sự kiện khi dấu hiệu còn tồn tại</td>
+</tr>
+<tr>
+<td>FR07</td>
+<td>Lưu minh chứng</td>
+<td>Sự kiện có ảnh, thời gian UTC, mốc video, nguồn, mode, score</td>
+</tr>
+<tr>
+<td>FR08</td>
+<td>Xác nhận đúng hoặc báo nhầm</td>
+<td>Trạng thái và ghi chú lưu được sau khởi động lại</td>
+</tr>
+<tr>
+<td>FR09</td>
+<td>Xem lịch sử và xuất CSV</td>
+<td>Danh sách mới nhất, CSV có UTF-8 BOM để mở bằng Excel</td>
+</tr>
+<tr>
+<td>FR10</td>
+<td>Báo lỗi mất nguồn/mô hình</td>
+<td>ERROR rõ ràng, không hiển thị trạng thái an toàn giả</td>
+</tr>
+<tr>
+<td>FR11</td>
+<td>Âm báo tùy chọn</td>
+<td>Browser phát âm khi có sự kiện mới và người dùng đã bật</td>
+</tr>
+<tr>
+<td>FR12</td>
+<td>Adapter mô hình AI</td>
+<td>Chỉ nhận model detection có lớp fire/smoke; thiếu model phải báo lỗi</td>
+</tr>
+</tbody>
+</table>
+<h2>Yêu cầu phi chức năng</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Yêu cầu</th>
+<th>Cách đánh giá</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NFR01</td>
+<td>Dễ cài trên laptop</td>
+<td>README, launcher Windows, không cần Node.js</td>
+</tr>
+<tr>
+<td>NFR02</td>
+<td>Dễ hiểu và bảo trì</td>
+<td>Phân mô-đun source/detector/gate/store/UI</td>
+</tr>
+<tr>
+<td>NFR03</td>
+<td>Tái lập</td>
+<td>Có synthetic demo và test tự động</td>
+</tr>
+<tr>
+<td>NFR04</td>
+<td>Hiệu năng đo được</td>
+<td>Hiển thị FPS; đo lại trên máy thật, chưa cam kết FPS AI</td>
+</tr>
+<tr>
+<td>NFR05</td>
+<td>Bảo vệ ứng dụng cục bộ</td>
+<td>Bind loopback, kiểm tra Host/Origin, không mở CORS</td>
+</tr>
+<tr>
+<td>NFR06</td>
+<td>Bảo toàn dữ liệu</td>
+<td>SQLite transaction; sự kiện và review tồn tại trên đĩa</td>
+</tr>
+<tr>
+<td>NFR07</td>
+<td>Không đánh đồng demo và AI</td>
+<td>Mode ghi ở UI, DB, tài liệu và ảnh demo</td>
+</tr>
+</tbody>
+</table>
+<p>Ảnh và bản ghi DB chưa nằm trong một transaction chung: sự cố giữa hai thao tác có thể để lại ảnh mồ côi; bản nâng cấp cần quy trình dọn ảnh và kiểm tra toàn vẹn. MVP chưa có tài khoản, phân quyền, audit trail hay retention tự động.</p>
+<h2>Use case</h2>
+<table>
+<thead>
+<tr>
+<th>UC</th>
+<th>Tác nhân</th>
+<th>Luồng chính</th>
+<th>Ngoại lệ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UC01 Giám sát</td>
+<td>Người vận hành</td>
+<td>Chọn nguồn → cấu hình → bắt đầu → theo dõi</td>
+<td>Video hỏng, mất camera, thiếu model</td>
+</tr>
+<tr>
+<td>UC02 Xử lý cảnh báo</td>
+<td>Người vận hành</td>
+<td>Nhận cảnh báo → mở ảnh → ghi chú → xác nhận</td>
+<td>ID không tồn tại</td>
+</tr>
+<tr>
+<td>UC03 Tra cứu</td>
+<td>Người vận hành</td>
+<td>Xem sự kiện gần nhất → mở ảnh / tải CSV</td>
+<td>Chưa có dữ liệu</td>
+</tr>
+<tr>
+<td>UC04 Cấu hình AI</td>
+<td>Người kỹ thuật</td>
+<td>Chuẩn bị best.pt → chọn YOLO → bắt đầu</td>
+<td>Sai task, không có lớp fire/smoke</td>
+</tr>
+</tbody>
+</table>
+<p>UC01 tiền điều kiện: server đã chạy; với video, upload thành công; với YOLO, có mô hình đã huấn luyện. Hậu điều kiện: chỉ một worker xử lý nguồn hoặc trạng thái ERROR kèm lý do.</p>
+<p>UC02 tiền điều kiện: có sự kiện. Hậu điều kiện: lưu review, note, reviewed_at. Xác nhận không dừng giám sát và không xóa ảnh. Bản ghi có thể được xác nhận lại; chỉ lưu kết quả cuối, chưa lưu lịch sử thay đổi.</p>
+<h2>Kiến trúc</h2>
+<pre><code class="language-mermaid">flowchart TD
+  S[&quot;Nguồn video hoặc camera&quot;] --&gt; E[&quot;Engine đọc khung hình&quot;]
+  E --&gt; D[&quot;Detector màu hoặc YOLO&quot;]
+  D --&gt; G[&quot;AlarmGate xác nhận thời gian&quot;]
+  G --&gt; DB[&quot;SQLite và ảnh minh chứng&quot;]
+  E --&gt; API[&quot;Flask API cục bộ&quot;]
+  DB --&gt; API
+  API --&gt; UI[&quot;Dashboard trình duyệt&quot;]
+  UI --&gt;|&quot;Cấu hình và review&quot;| API
+</code></pre>
+<p>UI gọi <code>/api/status</code> khoảng 800 ms và lấy JPEG khoảng 160 ms sau lần tải trước. Worker vẫn xử lý khi người dùng không mở tab; âm báo chỉ phát khi có tab đang hoạt động.</p>
+<h2>Luồng tạo và xác nhận cảnh báo</h2>
+<pre><code class="language-mermaid">sequenceDiagram
+  actor O as Người vận hành
+  participant A as API
+  participant E as Engine
+  participant D as Detector và Gate
+  participant S as Kho sự kiện
+  O-&gt;&gt;A: Chọn nguồn và bắt đầu
+  A-&gt;&gt;E: Tạo một worker
+  loop Mỗi khung hình
+    E-&gt;&gt;D: Ảnh và mốc thời gian
+    D--&gt;&gt;E: Vùng nghi vấn và trạng thái
+    alt Đợt mới đã đủ thời gian
+      E-&gt;&gt;S: Lưu ảnh và sự kiện
+    end
+  end
+  O-&gt;&gt;A: Lấy trạng thái và lịch sử
+  A-&gt;&gt;S: Đọc sự kiện mới nhất
+  S--&gt;&gt;O: Ảnh và nội dung cảnh báo
+  O-&gt;&gt;A: Xác nhận hoặc báo nhầm
+  A-&gt;&gt;S: Lưu kết quả và ghi chú
+</code></pre>
+<h2>Máy trạng thái</h2>
+<pre><code class="language-mermaid">stateDiagram-v2
+  [*] --&gt; IDLE
+  IDLE --&gt; CONNECTING: Bắt đầu
+  CONNECTING --&gt; MONITORING: Đọc được nguồn
+  CONNECTING --&gt; ERROR: Không mở được nguồn
+  MONITORING --&gt; SUSPECT: Có vùng nghi vấn
+  SUSPECT --&gt; MONITORING: Dấu hiệu gián đoạn
+  SUSPECT --&gt; ALERT: Liên tục đủ T giây
+  ALERT --&gt; MONITORING: Không còn dấu hiệu đủ C giây
+  MONITORING --&gt; STOPPED: Người dùng dừng
+  SUSPECT --&gt; STOPPED: Người dùng dừng
+  ALERT --&gt; STOPPED: Người dùng dừng
+  MONITORING --&gt; ENDED: Hết tệp
+  SUSPECT --&gt; ENDED: Hết tệp
+  ALERT --&gt; ENDED: Hết tệp
+  MONITORING --&gt; ERROR: Mất nguồn hoặc lỗi xử lý
+  SUSPECT --&gt; ERROR: Mất nguồn hoặc lỗi xử lý
+  ALERT --&gt; ERROR: Mất nguồn hoặc lỗi xử lý
+  STOPPED --&gt; CONNECTING: Bắt đầu lại
+  ENDED --&gt; CONNECTING: Chọn nguồn và bắt đầu
+  ERROR --&gt; CONNECTING: Kết nối lại
+</code></pre>
+<p>Đây là trạng thái phiên xử lý. <code>MONITORING</code> chỉ có nghĩa chưa đủ điều kiện cảnh báo, không khẳng định hiện trường an toàn. Trạng thái sự kiện <code>new/confirmed/false_alarm</code> là khái niệm độc lập. Hệ thống có thể dừng trong khi lịch sử vẫn còn sự kiện chưa xác nhận. Người dùng cũng có thể khởi động lại nguồn từ bất kỳ trạng thái nào; engine dừng worker cũ trước.</p>
+<h2>Logic cảnh báo</h2>
+<ul>
+<li>Tham số mặc định: T = 1,5 giây xác nhận, C = 3 giây hết dấu hiệu.</li>
+<li>Khung có ít nhất một detection: bắt đầu/tiếp tục bộ đếm T.</li>
+<li>Một khung không có detection trước khi đủ T: reset bộ đếm.</li>
+<li>Đủ T: chuyển ALERT và lưu đúng một sự kiện của đợt.</li>
+<li>Khi ALERT, chỉ rời trạng thái nếu không thấy dấu hiệu liên tục đủ C.</li>
+<li>Đợt sau khi đã trở lại MONITORING có thể tạo sự kiện mới.</li>
+<li>Bản này xét “có detection trong toàn ảnh”, không theo một đối tượng cụ thể. Hai đối tượng xuất hiện luân phiên vẫn có thể duy trì bộ đếm; muốn ràng buộc cùng vị trí cần tracking/IoU.</li>
+</ul>
+<h2>Dữ liệu thực tế trong MVP</h2>
+<p>Chỉ có <strong>một bảng <code>events</code></strong>. Không vẽ thêm bảng chưa được triển khai để tránh sai khác giữa tài liệu và code.</p>
+<table>
+<thead>
+<tr>
+<th>Cột</th>
+<th>Kiểu</th>
+<th>Ý nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>INTEGER PK</td>
+<td>Mã tăng tự động</td>
+</tr>
+<tr>
+<td>created_at</td>
+<td>TEXT</td>
+<td>Thời gian tạo trên máy chủ, UTC ISO 8601</td>
+</tr>
+<tr>
+<td>source</td>
+<td>TEXT</td>
+<td>Nhãn nguồn; không lưu URL có mật khẩu</td>
+</tr>
+<tr>
+<td>mode</td>
+<td>TEXT</td>
+<td>baseline hoặc yolo</td>
+</tr>
+<tr>
+<td>labels</td>
+<td>TEXT</td>
+<td>Các nhãn trong khung xác nhận</td>
+</tr>
+<tr>
+<td>score</td>
+<td>REAL</td>
+<td>Baseline: tỷ lệ diện tích lớn nhất; YOLO: score lớn nhất</td>
+</tr>
+<tr>
+<td>media_seconds</td>
+<td>REAL</td>
+<td>Mốc trên video hoặc thời gian phiên camera</td>
+</tr>
+<tr>
+<td>snapshot</td>
+<td>TEXT</td>
+<td>Tên ảnh JPEG ngẫu nhiên</td>
+</tr>
+<tr>
+<td>review</td>
+<td>TEXT</td>
+<td>new, confirmed, false_alarm</td>
+</tr>
+<tr>
+<td>note</td>
+<td>TEXT</td>
+<td>Ghi chú, tối đa 1000 ký tự</td>
+</tr>
+<tr>
+<td>reviewed_at</td>
+<td>TEXT nullable</td>
+<td>Mốc cập nhật review</td>
+</tr>
+</tbody>
+</table>
+<p><code>created_at</code> và <code>media_seconds</code> khác nhau: video quay hôm trước vẫn có thời gian xử lý hôm nay. Giao diện đổi created_at sang múi giờ trình duyệt; CSV giữ UTC.</p>
+<h2>API</h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Endpoint</th>
+<th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/</code></td>
+<td>Giao diện</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/status</code></td>
+<td>Trạng thái engine</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/frame</code></td>
+<td>JPEG mới nhất, no-store</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/upload</code></td>
+<td>multipart video → file_id</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/start</code></td>
+<td>kind, mode, source và ngưỡng</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/stop</code></td>
+<td>Dừng worker</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/events</code></td>
+<td>Tối đa 200 bản ghi</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/events/&lt;id&gt;/review</code></td>
+<td>review và note</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/snapshots/&lt;name&gt;</code></td>
+<td>Ảnh minh chứng</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/export</code></td>
+<td>CSV</td>
+</tr>
+</tbody>
+</table>
+<p>POST yêu cầu header <code>X-Requested-With: FireWatch</code>. Đây là biện pháp giảm request từ trang ngoài, không phải cơ chế đăng nhập.</p>
+<h2>Mở rộng thiết kế sau MVP</h2>
+<p>Khi có yêu cầu nhiều nguồn, bổ sung bảng <code>sources</code>, <code>monitoring_sessions</code>, <code>detections</code>, <code>event_reviews</code>, <code>users</code>; thêm foreign key, migration và role. Tách dịch vụ suy luận khi khối lượng thực sự cần. Không cần đưa các bảng này vào bản đầu chỉ để làm sơ đồ phức tạp.</p></section><section id="part3"><h1>Kế hoạch huấn luyện và đánh giá AI</h1>
+<h2>Tình trạng</h2>
+<p>Bản bàn giao chưa chứa trọng số nhận diện cháy, chưa train YOLO, chưa có kết quả precision/recall/mAP trên dữ liệu thực. Chế độ màu chỉ dùng cho prototype. <code>train.py</code> và <code>evaluate.py</code> là đường tích hợp để nhóm hoàn thiện bản AI.</p>
+<h2>Dữ liệu</h2>
+<p>Có thể khảo sát D-Fire tại https://github.com/gaia-solutions-on-demand/DFireDataset. Đây là nguồn lửa/khói để tham khảo; cần kiểm tra giấy phép, nhãn, cách chia dữ liệu và mức phù hợp góc nhìn UAV. Không coi ảnh thông thường là bằng chứng mô hình hoạt động tốt trên UAV.</p>
+<p>Ưu tiên thu thập có phép các video từ trên cao. Không tự tạo đám cháy nguy hiểm để lấy dữ liệu. Có cảnh dương tính, cảnh không cháy và cảnh dễ nhầm: mái đỏ, mặt trời, đất đỏ, sương, bụi, mây, vật màu cam. Gán bounding box cho <code>fire</code> và <code>smoke</code> theo một hướng dẫn thống nhất; có người thứ hai kiểm tra một phần nhãn.</p>
+<p>Chia train/val/test theo <strong>video gốc, địa điểm hoặc ngày quay</strong>, không chia ngẫu nhiên các frame gần nhau. Đề xuất 70/15/15 nếu phù hợp số lượng, giữ test riêng đến đánh giá cuối. Không tự ý trộn test chính thức của nguồn vào training. Khi dùng nhiều nguồn, ghi rõ quy tắc hợp nhất và loại trùng.</p>
+<h2>Định dạng YOLO</h2>
+<p>Ví dụ một ảnh <code>images/train/a.jpg</code> tương ứng <code>labels/train/a.txt</code>. Mỗi dòng:</p>
+<pre><code class="language-text">class_id center_x center_y width height
+</code></pre>
+<p>Bốn tọa độ chuẩn hóa về [0,1]. Ảnh negative có tệp nhãn rỗng. <strong>Thứ tự class phải đúng nhãn dữ liệu</strong>, không đổi tên lớp rồi giữ nguyên số ID.</p>
+<p>Ví dụ dataset YAML tự xây dựng, không phải khẳng định thứ tự lớp của D-Fire:</p>
+<pre><code class="language-yaml">path: C:/datasets/uav_fire
+train: images/train
+val: images/val
+test: images/test
+names:
+  0: fire
+  1: smoke
+</code></pre>
+<h2>Huấn luyện</h2>
+<p>Khuyến nghị tạo môi trường AI riêng và cài theo hướng dẫn PyTorch phù hợp CPU/GPU. Ultralytics có thể kéo thêm bản <code>opencv-python</code>; tránh cài chồng nhiều biến thể OpenCV trong môi trường cần ổn định.</p>
+<pre><code class="language-powershell">py -3.11 -m venv .venv-ai
+.venv-ai\Scripts\python.exe -m pip install -r requirements-ai.txt
+.venv-ai\Scripts\python.exe scripts\train.py --data C:/datasets/uav_fire/data.yaml --epochs 50 --device cpu
+</code></pre>
+<p><code>yolo11n.pt</code> là điểm khởi đầu transfer learning, <strong>không phải mô hình cháy có sẵn</strong>. Lần đầu có thể tải trọng số nền từ nhà cung cấp. Máy GPU đã cấu hình có thể thay <code>--device cpu</code> bằng <code>--device 0</code>. 50 epochs, ảnh 640 và batch 8 chỉ là cấu hình bắt đầu, không bảo đảm chất lượng hoặc vừa bộ nhớ mọi máy.</p>
+<p>Sau training, đọc kết quả validation, kiểm tra ảnh dự đoán và chọn checkpoint. Đường dẫn nằm dưới thư mục run mà Ultralytics tạo. Chép checkpoint đã kiểm chứng vào <code>models/best.pt</code>; không đoán tên thư mục nếu nhiều lần train.</p>
+<h2>Đánh giá độc lập</h2>
+<pre><code class="language-powershell">.venv-ai\Scripts\python.exe scripts\evaluate.py --data C:/datasets/uav_fire/data.yaml --weights models/best.pt
+.venv-ai\Scripts\python.exe app.py
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Chỉ số</th>
+<th>Ý nghĩa</th>
+<th>Ghi vào báo cáo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Precision</td>
+<td>TP/(TP+FP)</td>
+<td>Mức đáng tin của phát hiện</td>
+</tr>
+<tr>
+<td>Recall</td>
+<td>TP/(TP+FN)</td>
+<td>Tỷ lệ đối tượng cháy/khói tìm được</td>
+</tr>
+<tr>
+<td>mAP50, mAP50-95</td>
+<td>Đánh giá detection theo ngưỡng IoU</td>
+<td>Kèm phiên bản và cấu hình đánh giá</td>
+</tr>
+<tr>
+<td>FP/giờ</td>
+<td>Số cảnh báo sai / giờ video âm tính</td>
+<td>Cần test chuỗi video, không suy từ mAP</td>
+</tr>
+<tr>
+<td>Độ trễ cảnh báo</td>
+<td>Từ khi dấu hiệu thật xuất hiện đến sự kiện</td>
+<td>Bao gồm truyền hình + suy luận + T</td>
+</tr>
+<tr>
+<td>FPS và phần cứng</td>
+<td>Thông lượng thực tế</td>
+<td>CPU/GPU, độ phân giải, batch</td>
+</tr>
+</tbody>
+</table>
+<p>TP/FP/FN cần quy tắc ghép nhãn-dự đoán, ngưỡng IoU và confidence thống nhất. Chỉ thay threshold bằng tập validation; không điều chỉnh nhiều lần trên test rồi báo như test độc lập.</p>
+<p>Mục tiêu nhóm có thể đề xuất, chờ thầy duyệt: recall lửa/khói &gt;= 0,85 trên tập test đại diện, &lt;= 2 báo nhầm/giờ video negative, &gt;= 10 FPS trên máy trình diễn. <strong>Đây là mục tiêu, chưa phải số đo đã đạt.</strong> Không áp dụng các con số này như ngưỡng an toàn vận hành thực tế.</p>
+<h2>Model card cần điền</h2>
+<ul>
+<li>Tên và phiên bản mô hình, commit code, ngày huấn luyện.</li>
+<li>Nguồn dữ liệu, quyền sử dụng, số ảnh/video theo lớp và từng split.</li>
+<li>Quy tắc loại trùng, tránh rò rỉ giữa video, chất lượng nhãn.</li>
+<li>Thứ tự class ID và tên; loại camera; góc nhìn, độ cao nếu có.</li>
+<li>Base model, seed, epochs, image size, augmentation, phần cứng.</li>
+<li>Bảng metrics, FP/FN điển hình, ảnh thành công/thất bại.</li>
+<li>Giới hạn theo ánh sáng, thời tiết, khoảng cách và kích thước mục tiêu.</li>
+<li>Ai kiểm tra kết quả, ngưỡng triển khai được chọn từ đâu.</li>
+</ul>
+<p>Tài liệu: https://docs.ultralytics.com/modes/train/ và https://docs.ultralytics.com/tasks/detect/.</p></section><section id="part4"><h1>Kế hoạch kiểm thử</h1>
+<h2>Ma trận kiểm thử</h2>
+<table>
+<thead>
+<tr>
+<th>TC</th>
+<th>Yêu cầu</th>
+<th>Thao tác</th>
+<th>Kỳ vọng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01</td>
+<td>FR01,03</td>
+<td>Mở trang</td>
+<td>Có giao diện, ảnh chờ, IDLE</td>
+</tr>
+<tr>
+<td>02</td>
+<td>FR01,02</td>
+<td>Bắt đầu demo</td>
+<td>MONITORING, FPS cập nhật</td>
+</tr>
+<tr>
+<td>03</td>
+<td>FR05</td>
+<td>Dấu hiệu ít hơn T</td>
+<td>Không tạo sự kiện</td>
+</tr>
+<tr>
+<td>04</td>
+<td>FR05</td>
+<td>Dấu hiệu liên tục đủ T</td>
+<td>ALERT và một sự kiện</td>
+</tr>
+<tr>
+<td>05</td>
+<td>FR06</td>
+<td>Giữ dấu hiệu nhiều khung</td>
+<td>Không tạo trùng</td>
+</tr>
+<tr>
+<td>06</td>
+<td>FR06</td>
+<td>Mất dấu hiệu đủ C rồi xuất hiện đủ T</td>
+<td>Sự kiện mới</td>
+</tr>
+<tr>
+<td>07</td>
+<td>FR08</td>
+<td>Xác nhận và ghi chú</td>
+<td>SQLite lưu review, note</td>
+</tr>
+<tr>
+<td>08</td>
+<td>FR09</td>
+<td>Xuất CSV, ghi chú bắt đầu bằng =</td>
+<td>CSV UTF-8, ghi chú không biến thành công thức</td>
+</tr>
+<tr>
+<td>09</td>
+<td>FR01</td>
+<td>Upload AVI hợp lệ và phát hết</td>
+<td>Có khung hình, ENDED</td>
+</tr>
+<tr>
+<td>10</td>
+<td>FR01</td>
+<td>Upload nội dung giả .mp4</td>
+<td>HTTP 400, không giữ tệp lỗi</td>
+</tr>
+<tr>
+<td>11</td>
+<td>FR04</td>
+<td>Nhập NaN, số ngoài khoảng, nguồn sai</td>
+<td>HTTP 400</td>
+</tr>
+<tr>
+<td>12</td>
+<td>FR12</td>
+<td>Chọn YOLO khi không có best.pt</td>
+<td>ERROR, không tự dùng baseline</td>
+</tr>
+<tr>
+<td>13</td>
+<td>FR02</td>
+<td>Dừng trong lúc chạy</td>
+<td>STOPPED, worker ngừng</td>
+</tr>
+<tr>
+<td>14</td>
+<td>NFR06</td>
+<td>Mở lại store</td>
+<td>Sự kiện và review còn tồn tại</td>
+</tr>
+<tr>
+<td>15</td>
+<td>NFR05</td>
+<td>POST thiếu header hoặc Origin ngoài</td>
+<td>HTTP 403</td>
+</tr>
+<tr>
+<td>16</td>
+<td>FR01,10</td>
+<td>Rút webcam / ngắt RTSP</td>
+<td>ERROR; cần thử với thiết bị thực</td>
+</tr>
+<tr>
+<td>17</td>
+<td>FR12</td>
+<td>Model có lớp fire/smoke, test video thật</td>
+<td>Đánh giá detection; chưa có checkpoint để thử</td>
+</tr>
+<tr>
+<td>18</td>
+<td>FR11</td>
+<td>Bật âm thanh rồi có sự kiện mới</td>
+<td>Âm báo ở browser; kiểm tra loa máy thật</td>
+</tr>
+</tbody>
+</table>
+<p>Kiểm thử tự động chạy trên dữ liệu tổng hợp xác nhận tính đúng của phần mềm; không xác nhận độ chính xác AI hoặc khả năng bảo vệ hiện trường. Phân biệt rõ kết quả test tự động, test trình duyệt, test phần cứng và test mô hình.</p>
+<h2>Nghiệm thu đề xuất</h2>
+<ul>
+<li>Tất cả FR mức MVP có kịch bản chạy được và lỗi rõ ràng.</li>
+<li>Thử đủ luồng demo, video, lưu ảnh, xác nhận, restart và CSV.</li>
+<li>Không có số liệu precision/recall giả; model card bắt buộc nếu trình bày AI.</li>
+<li>Thành viên giải thích được sự khác nhau giữa detection, alert và review.</li>
+<li>Xác minh riêng camera/RTSP, FPS và độ trễ trên máy nộp bài.</li>
+</ul></section><section id="part5"><h1>Kết quả kiểm thử bản bàn giao</h1>
+<p>Thực hiện ngày 03/10/2026. Dữ liệu dùng cho kiểm thử là cảnh tổng hợp do chương trình tạo; không phải bằng chứng độ chính xác phát hiện cháy ngoài hiện trường.</p>
+<h2>Kiểm thử tự động</h2>
+<p>Lệnh: <code>python -m pytest -q</code></p>
+<p>Kết quả thực tế: <strong>20 passed in 3.82s</strong>.</p>
+<p>Môi trường: Linux, Python 3.12, Flask 3.1.3, OpenCV 4.14.0, NumPy 2.5.3, pytest 9.1.1. Phiên bản thư viện runtime nằm trong <code>requirements-tested.txt</code>.</p>
+<p>Các nhóm đã qua: lọc màu trên cảnh tổng hợp; cảnh báo đủ thời gian; reset khi gián đoạn; chống trùng và tạo đợt mới; SQLite lưu bền và review; trang chủ và JPEG; 9 trường hợp cấu hình không hợp lệ; bảo vệ request cục bộ; upload giả; export CSV; thiếu trọng số AI; upload/video/ảnh minh chứng/EOF; start-stop.</p>
+<h2>Kiểm thử trình duyệt</h2>
+<p>Chromium 134 với Playwright 1.51.0, viewport desktop 1440×1080 và mobile 390×844.</p>
+<table>
+<thead>
+<tr>
+<th>Luồng</th>
+<th>Kết quả</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bắt đầu demo, đợi ALERT, xuất hiện sự kiện</td>
+<td>Qua</td>
+</tr>
+<tr>
+<td>Hiển thị hộp cảnh báo và ảnh minh chứng</td>
+<td>Qua</td>
+</tr>
+<tr>
+<td>Nhập ghi chú và xác nhận đúng</td>
+<td>Qua</td>
+</tr>
+<tr>
+<td>Tải CSV qua liên kết giao diện</td>
+<td>Qua</td>
+</tr>
+<tr>
+<td>Dừng giám sát</td>
+<td>Qua</td>
+</tr>
+<tr>
+<td>Upload AVI mẫu, bắt đầu và dừng video</td>
+<td>Qua</td>
+</tr>
+<tr>
+<td>Không tràn ngang ở viewport mobile</td>
+<td>Qua</td>
+</tr>
+<tr>
+<td>JavaScript page errors trong phiên kiểm thử</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>Ảnh <code>images/dashboard.png</code> và <code>images/mobile.png</code> được chụp từ ứng dụng thật trong phiên kiểm thử. Sự kiện trong ảnh là sự kiện tổng hợp; database kiểm thử không nằm trong ZIP phát hành.</p>
+<h2>Chưa kiểm thử và giới hạn kết luận</h2>
+<ul>
+<li>Chưa chạy trên máy Windows của người dùng; launcher Windows cần xác minh tại máy đích.</li>
+<li>Chưa có webcam, UAV, thiết bị capture hoặc RTSP thật để thử kết nối/mất tín hiệu.</li>
+<li>Chưa có <code>best.pt</code> nên chưa thực hiện train, inference YOLO hay đánh giá AI.</li>
+<li>Chưa kiểm tra âm thanh phát ra loa thật, GPU/CUDA, hiệu năng tải dài hạn hoặc video rất lớn.</li>
+<li>Chưa có metrics precision, recall, mAP, false alarms/hour trên video thực.</li>
+</ul>
+<p>Kết luận: bản MVP đã qua các kiểm thử phần mềm nêu trên và có thể dùng làm nền phát triển. Không kết luận đã đủ tiêu chí nghiệm thu AI/UAV thật hoặc đủ điều kiện vận hành báo cháy thực tế.</p></section><section id="part6"><h1>Kịch bản demo và giải thích</h1>
+<h2>Trình bày khoảng 5 phút</h2>
+<p><strong>0:00–0:40 — Bài toán:</strong> “Nhóm xây dựng phần mềm nhận video từ camera UAV để hỗ trợ người vận hành phát hiện dấu hiệu cháy, xem minh chứng và xác nhận cảnh báo. Phần xử lý hiện chạy trên laptop.”</p>
+<p><strong>0:40–1:10 — Kiến trúc:</strong> “Video đi qua bộ phát hiện và bộ xác nhận theo thời gian. Khi dấu hiệu kéo dài đủ ngưỡng, hệ thống lưu ảnh và sự kiện vào SQLite. Trình duyệt hiển thị trạng thái và lịch sử.”</p>
+<p><strong>1:10–2:10 — Chạy demo:</strong> Chọn nguồn tổng hợp, màu sắc, T=1,5, C=3. Bật âm báo nếu muốn. Bắt đầu; chỉ rõ nhãn synthetic demo. Từ giây 5 có vùng màu, khoảng 6,5 giây đạt cảnh báo. “Bản này đang dùng lọc màu để kiểm tra quy trình, chưa phải AI xác định cháy.”</p>
+<p><strong>2:10–3:00 — Xử lý sự kiện:</strong> Mở ảnh, nhập “Đã kiểm tra trong cảnh demo”, xác nhận đúng. Thử báo nhầm với sự kiện khác. Giải thích đây là kết luận của người vận hành, không làm mất ảnh hoặc dừng engine.</p>
+<p><strong>3:00–3:40 — Dữ liệu:</strong> Xuất CSV, chỉ thời gian UTC, mốc video, mode, score và review. Dừng, chạy lại server để chứng minh dữ liệu còn tồn tại nếu thời gian cho phép.</p>
+<p><strong>3:40–4:20 — Video và lỗi:</strong> Tải <code>data/demo_synthetic.avi</code>, bắt đầu và dừng. Nếu cần minh họa lỗi: chọn YOLO khi chưa có trọng số, chỉ thông báo thiếu best.pt.</p>
+<p><strong>4:20–5:00 — Hướng phát triển:</strong> “Bước tiếp theo là huấn luyện fire/smoke, đánh giá trên video UAV chưa dùng train và tích hợp đường truyền thiết bị thật. Nhóm chưa công bố độ chính xác khi chưa có phép đo.”</p>
+<h2>Giải thích code dễ nhớ</h2>
+<ol>
+<li><code>app.py</code>: nhận yêu cầu từ giao diện, kiểm tra đầu vào và gọi engine.</li>
+<li><code>engine.py</code>: giống vòng lặp đọc cảm biến: lấy ảnh → xử lý → cập nhật trạng thái → lưu nếu có sự kiện mới.</li>
+<li><code>detector.py</code>: nhận ảnh, trả danh sách nhãn + điểm + khung tọa độ. ColorDetector và YoloDetector dùng cùng dạng đầu ra.</li>
+<li><code>AlarmGate</code>: tương tự bộ chống nhiễu theo thời gian; một khung nghi vấn chưa đủ tạo cảnh báo.</li>
+<li><code>storage.py</code>: ghi/đọc SQLite, tách khỏi xử lý ảnh.</li>
+<li><code>app.js</code>: cập nhật giao diện và gửi nút bấm về API.</li>
+</ol>
+<h2>Câu hỏi thầy có thể hỏi</h2>
+<p><strong>Vì sao dùng UAV?</strong> Góc quan sát từ trên cao hỗ trợ khảo sát khu vực khó tiếp cận. Hiệu quả phụ thuộc thiết bị, tầm nhìn và đường truyền; phần mềm không tự bay.</p>
+<p><strong>Vì sao không xử lý trên UAV?</strong> Prototype xử lý trên laptop giúp triển khai và debug dễ hơn. Xử lý onboard cần máy tính nhúng, giới hạn điện năng và thiết kế triển khai khác.</p>
+<p><strong>Có phải thấy màu đỏ là có cháy?</strong> Không. Lọc màu chỉ là baseline, có nhiều vật gây nhầm. Bản AI cần học từ dữ liệu, đánh giá độc lập và vẫn có thể sai.</p>
+<p><strong>Tại sao cần thời gian xác nhận?</strong> Hạn chế cảnh báo do dấu hiệu thoáng qua. Tăng T giảm một số báo nhầm nhưng làm cảnh báo chậm hơn và có thể bỏ sót dấu hiệu ngắn.</p>
+<p><strong>Đã phát hiện khói chưa?</strong> Baseline không phát hiện khói. Adapter YOLO hỗ trợ lớp smoke nếu có mô hình đã huấn luyện; bản giao chưa kèm mô hình đó.</p>
+<p><strong>Tại sao không báo “an toàn”?</strong> Không phát hiện không có nghĩa là không cháy; có thể bị che, thiếu sáng hoặc mất nguồn. UI dùng “Đang giám sát” và báo lỗi khi nguồn hỏng.</p>
+<p><strong>Score là gì?</strong> Ở baseline là tỷ lệ diện tích, ở YOLO là điểm mô hình. Không gọi score là xác suất hiện trường đang cháy.</p>
+<p><strong>Đã đủ để nộp chưa?</strong> Có bộ khung và bản chạy thử phục vụ phát triển. Muốn kết luận đủ phải đối chiếu yêu cầu thầy; nếu bắt buộc AI/UAV thật thì cần hoàn thiện và kiểm thử hai phần đó.</p></section></main></html>

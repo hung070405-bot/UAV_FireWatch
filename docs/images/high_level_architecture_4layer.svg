@@ -1,0 +1,203 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 650" width="1280" height="650" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="cloudBlue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#0369a1"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.10"/>
+    </filter>
+    <!-- Arc lifted higher above cloud so text sits cleanly with zero overlap -->
+    <path id="cloudArc" d="M 552,326 A 145,126 0 0,1 836,326" fill="none"/>
+  </defs>
+
+  <rect width="1280" height="650" fill="#ffffff"/>
+
+  <!-- Main Header -->
+  <text x="640" y="58" text-anchor="middle" font-size="35" font-weight="800" fill="#1d6fa5">
+    Kiến trúc Tổng thể UAV FireWatch (High-Level Architecture)
+  </text>
+
+  <!-- Column Headers -->
+  <g font-size="20" font-weight="800" fill="#0f172a" text-anchor="middle">
+    <text x="145" y="125">Tầng Thiết bị &amp; Nguồn</text>
+    <text x="145" y="152" font-size="15.5" font-weight="700" fill="#334155">(Device / Sensing Layer)</text>
+
+    <text x="425" y="125">Tầng Kết nối &amp; Thu nhận</text>
+    <text x="425" y="152" font-size="15.5" font-weight="700" fill="#334155">(Connectivity Layer)</text>
+
+    <text x="694" y="125">Tầng Xử lý &amp; Lưu trữ</text>
+    <text x="694" y="152" font-size="15.5" font-weight="700" fill="#334155">(Edge / Core Engine Layer)</text>
+
+    <text x="1060" y="125">Tầng Ứng dụng Giám sát</text>
+    <text x="1060" y="152" font-size="15.5" font-weight="700" fill="#334155">(Application Layer)</text>
+  </g>
+
+  <!-- LAYER 1: 3x3 Grid of Green Sensor / Camera Chips -->
+  <g transform="translate(32, 215)">
+    <g id="chipRow1">
+      <g transform="translate(0, 0)">
+        <rect x="14" y="14" width="36" height="36" rx="4" fill="#10b981"/>
+        <rect x="21" y="21" width="22" height="22" rx="2" fill="none" stroke="#a7f3d0" stroke-width="2"/>
+        <path d="M20,4 V12 M32,4 V12 M44,4 V12 M20,52 V60 M32,52 V60 M44,52 V60 M4,20 H12 M4,32 H12 M4,44 H12 M52,20 H60 M52,32 H60 M52,44 H60" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(80, 0)">
+        <rect x="14" y="14" width="36" height="36" rx="4" fill="#10b981"/>
+        <rect x="21" y="21" width="22" height="22" rx="2" fill="none" stroke="#a7f3d0" stroke-width="2"/>
+        <path d="M20,4 V12 M32,4 V12 M44,4 V12 M20,52 V60 M32,52 V60 M44,52 V60 M4,20 H12 M4,32 H12 M4,44 H12 M52,20 H60 M52,32 H60 M52,44 H60" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(160, 0)">
+        <rect x="14" y="14" width="36" height="36" rx="4" fill="#10b981"/>
+        <rect x="21" y="21" width="22" height="22" rx="2" fill="none" stroke="#a7f3d0" stroke-width="2"/>
+        <path d="M20,4 V12 M32,4 V12 M44,4 V12 M20,52 V60 M32,52 V60 M44,52 V60 M4,20 H12 M4,32 H12 M4,44 H12 M52,20 H60 M52,32 H60 M52,44 H60" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </g>
+    <g transform="translate(0, 82)">
+      <g transform="translate(0, 0)">
+        <rect x="14" y="14" width="36" height="36" rx="4" fill="#10b981"/>
+        <rect x="21" y="21" width="22" height="22" rx="2" fill="none" stroke="#a7f3d0" stroke-width="2"/>
+        <path d="M20,4 V12 M32,4 V12 M44,4 V12 M20,52 V60 M32,52 V60 M44,52 V60 M4,20 H12 M4,32 H12 M4,44 H12 M52,20 H60 M52,32 H60 M52,44 H60" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(80, 0)">
+        <rect x="14" y="14" width="36" height="36" rx="4" fill="#10b981"/>
+        <rect x="21" y="21" width="22" height="22" rx="2" fill="none" stroke="#a7f3d0" stroke-width="2"/>
+        <path d="M20,4 V12 M32,4 V12 M44,4 V12 M20,52 V60 M32,52 V60 M44,52 V60 M4,20 H12 M4,32 H12 M4,44 H12 M52,20 H60 M52,32 H60 M52,44 H60" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(160, 0)">
+        <rect x="14" y="14" width="36" height="36" rx="4" fill="#10b981"/>
+        <rect x="21" y="21" width="22" height="22" rx="2" fill="none" stroke="#a7f3d0" stroke-width="2"/>
+        <path d="M20,4 V12 M32,4 V12 M44,4 V12 M20,52 V60 M32,52 V60 M44,52 V60 M4,20 H12 M4,32 H12 M4,44 H12 M52,20 H60 M52,32 H60 M52,44 H60" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </g>
+    <g transform="translate(0, 164)">
+      <g transform="translate(0, 0)">
+        <rect x="14" y="14" width="36" height="36" rx="4" fill="#10b981"/>
+        <rect x="21" y="21" width="22" height="22" rx="2" fill="none" stroke="#a7f3d0" stroke-width="2"/>
+        <path d="M20,4 V12 M32,4 V12 M44,4 V12 M20,52 V60 M32,52 V60 M44,52 V60 M4,20 H12 M4,32 H12 M4,44 H12 M52,20 H60 M52,32 H60 M52,44 H60" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(80, 0)">
+        <rect x="14" y="14" width="36" height="36" rx="4" fill="#10b981"/>
+        <rect x="21" y="21" width="22" height="22" rx="2" fill="none" stroke="#a7f3d0" stroke-width="2"/>
+        <path d="M20,4 V12 M32,4 V12 M44,4 V12 M20,52 V60 M32,52 V60 M44,52 V60 M4,20 H12 M4,32 H12 M4,44 H12 M52,20 H60 M52,32 H60 M52,44 H60" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(160, 0)">
+        <rect x="14" y="14" width="36" height="36" rx="4" fill="#10b981"/>
+        <rect x="21" y="21" width="22" height="22" rx="2" fill="none" stroke="#a7f3d0" stroke-width="2"/>
+        <path d="M20,4 V12 M32,4 V12 M44,4 V12 M20,52 V60 M32,52 V60 M44,52 V60 M4,20 H12 M4,32 H12 M4,44 H12 M52,20 H60 M52,32 H60 M52,44 H60" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- Arrow 1: Data -->
+  <text x="295" y="308" text-anchor="middle" font-size="14" font-weight="700" fill="#1e293b">Video / Ảnh</text>
+  <path d="M 268 330 H 322 M 312 321 L 323 330 L 312 339" fill="none" stroke="#1d6fa5" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- LAYER 2: Connectivity Antenna Icon -->
+  <text x="425" y="228" text-anchor="middle" font-size="17" font-weight="700" fill="#1e293b">RTSP, HTTP(S), USB, File</text>
+  <g transform="translate(425, 325)">
+    <circle cx="0" cy="0" r="10" fill="#0284c7"/>
+    <line x1="0" y1="8" x2="0" y2="95" stroke="#0284c7" stroke-width="5" stroke-linecap="round"/>
+    <!-- Left & Right Radio Waves -->
+    <path d="M -25,-22 A 34,34 0 0,0 -25,22" fill="none" stroke="#0284c7" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M 25,-22 A 34,34 0 0,1 25,22" fill="none" stroke="#0284c7" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M -45,-40 A 60,60 0 0,0 -45,40" fill="none" stroke="#0284c7" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M 45,-40 A 60,60 0 0,1 45,40" fill="none" stroke="#0284c7" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M -65,-58 A 86,86 0 0,0 -65,58" fill="none" stroke="#0284c7" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M 65,-58 A 86,86 0 0,1 65,58" fill="none" stroke="#0284c7" stroke-width="4.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Arrow 2 -->
+  <path d="M 518 330 H 558 M 548 321 L 559 330 L 548 339" fill="none" stroke="#1d6fa5" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- LAYER 3: Cloud / Edge Processing Engine -->
+  <text font-size="16" font-weight="700" fill="#1e293b">
+    <textPath href="#cloudArc" startOffset="50%" text-anchor="middle">
+      Lưu trữ, Suy luận AI, Lọc Cảnh báo
+    </textPath>
+  </text>
+  <g transform="translate(570, 238)">
+    <path d="M 55,155 C 20,155 0,130 0,100 C 0,72 20,52 46,48 C 58,16 92,0 128,0 C 170,0 204,28 212,66 C 234,72 248,92 248,115 C 248,140 228,155 200,155 Z" fill="url(#cloudBlue)" filter="url(#cardShadow)"/>
+    <!-- Chip inside Cloud -->
+    <g transform="translate(92, 54)">
+      <rect x="14" y="14" width="40" height="40" rx="5" fill="#10b981"/>
+      <rect x="22" y="22" width="24" height="24" rx="2" fill="none" stroke="#a7f3d0" stroke-width="2.2"/>
+      <path d="M22,3 V12 M34,3 V12 M46,3 V12 M22,56 V65 M34,56 V65 M46,56 V65 M3,22 H12 M3,34 H12 M3,46 H12 M56,22 H65 M56,34 H65 M56,46 H65" stroke="#10b981" stroke-width="3.2" stroke-linecap="round"/>
+    </g>
+  </g>
+  <!-- Sub-badges under Cloud -->
+  <text x="694" y="422" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0369a1">
+    ColorDetector (HSV) • YoloDetector (best.pt)
+  </text>
+  <text x="694" y="442" text-anchor="middle" font-size="13" fill="#475569">
+    AlarmGate (T=1.5s) • SQLite (events.db) • Snapshots
+  </text>
+
+  <!-- Arrow 3: Data -->
+  <text x="854" y="308" text-anchor="middle" font-size="14" font-weight="700" fill="#1e293b">API / JPEG</text>
+  <path d="M 828 330 H 876 M 866 321 L 877 330 L 866 339" fill="none" stroke="#1d6fa5" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- LAYER 4: Tablet Dashboard Mockup -->
+  <g transform="translate(892, 198)" filter="url(#cardShadow)">
+    <rect x="0" y="0" width="352" height="232" rx="14" fill="#10b981"/>
+    <rect x="10" y="10" width="332" height="212" rx="8" fill="#ffffff"/>
+    <!-- Left Sidebar of Dashboard -->
+    <rect x="10" y="10" width="66" height="212" rx="6" fill="#0284c7"/>
+    <text x="43" y="32" text-anchor="middle" font-size="10" font-weight="800" fill="#ffffff">FireWatch</text>
+    <rect x="18" y="44" width="50" height="12" rx="3" fill="#ffffff"/>
+    <rect x="18" y="64" width="50" height="8" rx="2" fill="#38bdf8"/>
+    <rect x="18" y="78" width="50" height="8" rx="2" fill="#38bdf8"/>
+    <rect x="18" y="92" width="50" height="8" rx="2" fill="#38bdf8"/>
+    <rect x="24" y="198" width="38" height="8" rx="2" fill="#bae6fd"/>
+
+    <!-- Top Header inside Dashboard -->
+    <text x="88" y="32" font-size="13" font-weight="800" fill="#0f172a">FireWatch UAV Dashboard</text>
+    <rect x="265" y="19" width="65" height="18" rx="9" fill="#fee2e2"/>
+    <text x="297" y="32" text-anchor="middle" font-size="10" font-weight="800" fill="#dc2626">● ALERT</text>
+
+    <!-- Table Header -->
+    <rect x="86" y="44" width="246" height="20" rx="2" fill="#0284c7"/>
+    <text x="96" y="58" font-size="9.5" font-weight="700" fill="#ffffff">ID</text>
+    <text x="122" y="58" font-size="9.5" font-weight="700" fill="#ffffff"> Nguồn</text>
+    <text x="178" y="58" font-size="9.5" font-weight="700" fill="#ffffff">Chế độ</text>
+    <text x="225" y="58" font-size="9.5" font-weight="700" fill="#ffffff">Điểm</text>
+    <text x="268" y="58" font-size="9.5" font-weight="700" fill="#ffffff">Xác nhận</text>
+
+    <!-- Table Rows -->
+    <g font-size="9.5" fill="#334155">
+      <rect x="86" y="66" width="246" height="20" fill="#f8fafc"/>
+      <text x="96" y="80">#12</text><text x="122" y="80">UAV RTSP</text><text x="178" y="80">YOLO</text><text x="225" y="80">89.4%</text><text x="268" y="80" fill="#16a34a" font-weight="700">Đúng</text>
+
+      <rect x="86" y="88" width="246" height="20" fill="#ffffff"/>
+      <text x="96" y="102">#11</text><text x="122" y="102">Video MP4</text><text x="178" y="102">YOLO</text><text x="225" y="102">76.2%</text><text x="268" y="102" fill="#16a34a" font-weight="700">Đúng</text>
+
+      <rect x="86" y="110" width="246" height="20" fill="#f8fafc"/>
+      <text x="96" y="124">#10</text><text x="122" y="124">Cảnh Demo</text><text x="178" y="124">Màu HSV</text><text x="225" y="124">4.2%</text><text x="268" y="124" fill="#d97706" font-weight="700">Báo nhầm</text>
+
+      <rect x="86" y="132" width="246" height="20" fill="#ffffff"/>
+      <text x="96" y="146">#09</text><text x="122" y="146">Camera 0</text><text x="178" y="146">Màu HSV</text><text x="225" y="146">1.8%</text><text x="268" y="146" fill="#2563eb" font-weight="700">Mới (New)</text>
+
+      <rect x="86" y="154" width="246" height="20" fill="#f8fafc"/>
+      <text x="96" y="168">#08</text><text x="122" y="168">UAV RTSP</text><text x="178" y="168">YOLO</text><text x="225" y="168">91.0%</text><text x="268" y="168" fill="#16a34a" font-weight="700">Đúng</text>
+    </g>
+
+    <!-- Pagination / Footer inside tablet -->
+    <circle cx="195" cy="198" r="6" fill="#0284c7"/>
+    <text x="195" y="201" text-anchor="middle" font-size="8" fill="#fff">1</text>
+    <text x="212" y="201" font-size="9" fill="#64748b">2   3   4   •   Xuất CSV</text>
+  </g>
+
+  <!-- Bottom Summaries -->
+  <g font-size="24" font-weight="800" fill="#0f2942" text-anchor="middle">
+    <text x="145" y="520">Thiết bị &amp; Nguồn Video</text>
+    <text x="145" y="550" font-size="15.5" font-weight="600" fill="#475569">Camera UAV, USB, Video, Demo</text>
+
+    <text x="425" y="520">Giao thức Kết nối</text>
+    <text x="425" y="550" font-size="15.5" font-weight="600" fill="#475569">OpenCV Capture, FFmpeg, HTTP</text>
+
+    <text x="694" y="520">Nền tảng Xử lý FireWatch</text>
+    <text x="694" y="550" font-size="15.5" font-weight="600" fill="#475569">Engine, Detector, AlarmGate, SQLite</text>
+
+    <text x="1064" y="520">Bảng Điều khiển Web</text>
+    <text x="1064" y="550" font-size="15.5" font-weight="600" fill="#475569">Giám sát, Xác nhận &amp; Xuất CSV</text>
+  </g>
+</svg>
