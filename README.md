@@ -16,6 +16,7 @@ Hệ thống phần mềm phát hiện cháy rừng và khói theo thời gian t
 
 - [Tính năng chính](#tính-năng-chính)
 - [Kiến trúc & Cấu trúc thư mục](#kiến-trúc--cấu-trúc-thư-mục)
+- [Sơ đồ UML thiết kế hệ thống](#sơ-đồ-uml-thiết-kế-hệ-thống)
 - [Yêu cầu hệ thống & Cài đặt](#yêu-cầu-hệ-thống--cài-đặt)
 - [Chạy ứng dụng Web Console](#chạy-ứng-dụng-web-console)
 - [Mô phỏng 3D Gazebo Harmonic + ArduPilot SITL](#mô-phỏng-3d-gazebo-harmonic--ardupilot-sitl)
@@ -67,10 +68,61 @@ UAV_FireWatch/
 ├── models/                       # Trọng số AI (best.onnx, best.pt, best_openvino_model/)
 ├── scripts/                      # Tiện ích train, evaluate, export ONNX, tạo video demo, check UI
 ├── templates/ & static/          # Giao diện web tiếng Việt (HTML/CSS/JS, Leaflet offline, fonts)
-├── docs/                         # Tài liệu SRS, kế hoạch kiểm thử, kịch bản demo & sơ đồ kiến trúc
+├── docs/                         # Tài liệu SRS, kế hoạch kiểm thử, kịch bản demo & sơ đồ UML (docs/uml/)
 └── tests/
     └── test_system.py            # Bộ kiểm thử đơn vị và tích hợp (39 ca kiểm thử pytest)
 ```
+
+---
+
+## Sơ đồ UML thiết kế hệ thống
+
+Bộ 10 sơ đồ UML 2.5 đối chiếu trực tiếp với mã nguồn hiện tại — tệp nguồn chỉnh sửa tại [`docs/uml/UAV_FireWatch_UML_good.drawio`](docs/uml/UAV_FireWatch_UML_good.drawio).
+
+### 1. Biểu đồ Ca sử dụng (Use Case)
+
+<p align="center">
+  <img src="docs/uml/01_UC1.png" alt="UC1 · Vận hành phiên giám sát & Bản đồ tác chiến" width="92%">
+</p>
+<p align="center">
+  <img src="docs/uml/02_UC2.png" alt="UC2 · Khai thác nhật ký cảnh báo & Hậu kiểm sự kiện" width="92%">
+</p>
+
+### 2. Biểu đồ Hoạt động (Activity)
+
+<p align="center">
+  <img src="docs/uml/03_AD1.png" alt="AD1 · Quy trình tiếp nhận & kiểm tra tệp video (POST /api/upload)" width="92%">
+</p>
+<p align="center">
+  <img src="docs/uml/04_AD2.png" alt="AD2 · Luồng xử lý một khung hình trong Engine._run()" width="92%">
+</p>
+
+### 3. Biểu đồ Tuần tự (Sequence)
+
+<p align="center">
+  <img src="docs/uml/05_SQ1.png" alt="SQ1 · Tuần tự tạo cảnh báo & lưu sự kiện mới" width="92%">
+</p>
+<p align="center">
+  <img src="docs/uml/06_SQ2.png" alt="SQ2 · Lưu kết quả đánh giá sự kiện & làm mới nhật ký" width="92%">
+</p>
+
+### 4. Biểu đồ Lớp (Class)
+
+<p align="center">
+  <img src="docs/uml/07_CL1.png" alt="CL1 · Biểu đồ lớp điều phối phiên giám sát & lưu trữ" width="92%">
+</p>
+<p align="center">
+  <img src="docs/uml/08_CL2.png" alt="CL2 · Biểu đồ lớp nhận diện & theo dõi vùng nghi vấn đa khung" width="92%">
+</p>
+
+### 5. Biểu đồ Máy trạng thái (State Machine)
+
+<p align="center">
+  <img src="docs/uml/09_ST1.png" alt="ST1 · Máy trạng thái cổng cảnh báo AlarmGate" width="92%">
+</p>
+<p align="center">
+  <img src="docs/uml/10_ST2.png" alt="ST2 · Máy trạng thái đánh giá một sự kiện trong SQLite" width="92%">
+</p>
 
 ---
 
