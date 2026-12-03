@@ -169,7 +169,7 @@ def _is_skin_or_muted_warm(roi):
     return vivid_fire_frac < 0.02
 
 
-def _dedup_smoke_boxes(smokes, gap=24):
+def _dedup_smoke_boxes(smokes, gap=10):
     """Merge overlapping or adjacent smoke plume fragments into unified column boxes."""
     if len(smokes) <= 1:
         return list(smokes)
@@ -588,7 +588,7 @@ class ColorDetector:
             current,
             flicker_map=flicker_map,
             frame_shape=(orig_h, orig_w),
-            allow_coast=(self._temporal.global_motion < 18.0),
+            allow_coast=(self._temporal.global_motion < 7.0),
         )
         # Suppress persistently static non-flickering false positives (e.g. orange roof/sign)
         filtered = []
@@ -808,7 +808,7 @@ class YoloDetector:
             max_lost=10,
             alpha=0.58,
             coast_frames=2,
-            smoke_coast_frames=6,
+            smoke_coast_frames=3,
         )
         self._tracked_cache = []
         self._sahi_idx = 0
@@ -1007,7 +1007,7 @@ class YoloDetector:
         """Run YOLO inference (plus optional SAHI overlapping tiles for high-altitude UAV footage)."""
         fire_floor = min(self.confidence, 0.24)
         smoke_floor = min(self.confidence, 0.28)
-        smoke_rescue_floor = min(smoke_floor, 0.22)
+        smoke_rescue_floor = min(smoke_floor, 0.28)
         raw_floor = min(fire_floor, smoke_rescue_floor)
         raw = self._run_backend(frame, conf_thresh=raw_floor)
         fires, smokes = self._filter_raw_preds(frame, raw, fire_floor, smoke_rescue_floor)
@@ -1180,7 +1180,7 @@ class YoloDetector:
             raw,
             flicker_map=flicker_map,
             frame_shape=frame.shape[:2],
-            allow_coast=(self._temporal.global_motion < 18.0),
+            allow_coast=(self._temporal.global_motion < 7.0),
         )
         # Filter persistently static non-flickering false positives (parked vehicles, roofs, signs)
         filtered = []

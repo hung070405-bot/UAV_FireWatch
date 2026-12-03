@@ -836,6 +836,50 @@ def test_uav_bridge_command_state():
     assert rcmd['seq'] == 2 and rcmd['action'] == 'patrol'
     assert bs.get_telemetry()['mission_state'] == 'PATROL'
 
+    tarr = np.full((92, 160), 26.0, dtype=np.float32)
+    tarr[20:40, 60:90] = 350.0
+    bs.set_thermal_frame(tarr)
+    assert bs.has_live_thermal and bs._latest_temp_c is not None
+    jpg = bs._render_thermal_jpeg(tarr, bs.max_temp_c)
+    assert jpg is not None and jpg.startswith(b'\xff\xd8')
+
+
+def test_live_stream_thermal_fusion_preserves_rgb_fire_no_misaligned_ghost():
+    from firewatch.detector import Detection
+    from firewatch.thermal import fuse_rgb_thermal_detections
+
+    day_rgb = np.full((180, 320, 3), 120, dtype=np.uint8)
+    temp = np.full((180, 320), 27.0, dtype=np.float32)
+    # Shifted thermal hotspot simulating 0.35s gimbal/motion lag relative to RGB fire box
+    temp[30:72, 48:92] = 381.0
+
+    rgb_fire = Detection('fire', 0.82, (82, 34, 134, 80), track_id=41)
+    cold_fp = Detection('fire', 0.42, (220, 100, 260, 145), track_id=99)
+
+    fused, max_c = fuse_rgb_thermal_detections(
+        [rgb_fire, cold_fp],
+        temp,
+        (180, 320),
+        rgb_frame=day_rgb,
+        strict_veto=False,
+    )
+    assert max_c >= 370.0
+    fire_ids = [d.track_id for d in fused if d.label == 'fire']
+    assert fire_ids == [41]
+    assert fused[0].score >= 0.82
+
+    # Night scene with zero RGB detections still rescues 340C thermal hotspot
+    night_rgb = np.full((180, 320, 3), 12, dtype=np.uint8)
+    rescued, _ = fuse_rgb_thermal_detections(
+        [],
+        temp,
+        (180, 320),
+        rgb_frame=night_rgb,
+        strict_veto=False,
+    )
+    assert len(rescued) == 1 and rescued[0].label == 'fire' and rescued[0].temp_c >= 320.0
+
+
 
 
 

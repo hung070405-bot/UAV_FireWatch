@@ -52,6 +52,18 @@ def render_thermal_colormap(temp_c: np.ndarray, size_wh: tuple[int, int] | None 
     return bgr
 
 
+def _expand_box(box: tuple[int, int, int, int], ratio: float, w: int, h: int) -> tuple[int, int, int, int]:
+    x1, y1, x2, y2 = box
+    pad_x = max(2, int(round((x2 - x1) * ratio)))
+    pad_y = max(2, int(round((y2 - y1) * ratio)))
+    return (
+        max(0, x1 - pad_x),
+        max(0, y1 - pad_y),
+        min(w, x2 + pad_x),
+        min(h, y2 + pad_y),
+    )
+
+
 def fuse_rgb_thermal_detections(
     detections: list[Detection],
     temp_c: np.ndarray,
@@ -59,6 +71,8 @@ def fuse_rgb_thermal_detections(
     fire_confirm_c: float = 110.0,
     fire_veto_c: float = 65.0,
     hotspot_c: float = 165.0,
+    rgb_frame: np.ndarray | None = None,
+    strict_veto: bool = True,
 ) -> tuple[list[Detection], float]:
     """Veto cold RGB fire false positives, boost hot detections, and rescue smoky/night hotspots."""
     h, w = int(frame_shape[0]), int(frame_shape[1])
@@ -73,6 +87,7 @@ def fuse_rgb_thermal_detections(
     frame_max_c = float(np.percentile(tgrid, 99.8))
     fused: list[Detection] = []
     confirmed_fires: list[Detection] = []
+    roi_pad_ratio = 0.0 if strict_veto else 0.22
 
     for det in detections:
         if det.label == "smoke":
@@ -82,24 +97,36 @@ def fuse_rgb_thermal_detections(
         y1 = max(0, min(h - 1, int(det.box[1])))
         x2 = max(x1 + 1, min(w, int(det.box[2])))
         y2 = max(y1 + 1, min(h, int(det.box[3])))
-        roi = tgrid[y1:y2, x1:x2]
+        rx1, ry1, rx2, ry2 = _expand_box((x1, y1, x2, y2), roi_pad_ratio, w, h) if roi_pad_ratio > 0 else (x1, y1, x2, y2)
+        roi = tgrid[ry1:ry2, rx1:rx2]
         peak_c = float(np.percentile(roi, 95)) if roi.size >= 16 else float(np.max(roi))
-        if peak_c < fire_veto_c:
-            # Cold object (sunlit roof, orange truck, human ~37C) rejected by thermal sensor
-            continue
+        if strict_veto:
+            if peak_c < fire_veto_c:
+                # Cold object (sunlit roof, orange truck, human ~37C) rejected by thermal sensor
+                continue
+        else:
+            # In live UAV streams thermal frames can lag 0.25-0.5s behind RGB during motion/yaw:
+            # only veto weak RGB fires that are clearly cold even in the padded ROI.
+            if float(det.score) < 0.58 and peak_c < 52.0:
+                continue
+
         new_score = float(det.score)
         if peak_c >= fire_confirm_c:
             new_score = min(0.99, max(new_score, 0.72) + 0.12)
+        attached_temp = round(peak_c, 1) if (strict_veto or peak_c >= 45.0) else None
         updated = Detection(
             det.label,
             round(new_score, 4),
             det.box,
             track_id=det.track_id,
-            temp_c=round(peak_c, 1),
+            temp_c=attached_temp,
         )
         fused.append(updated)
         if updated.label == "fire":
             confirmed_fires.append(updated)
+
+    is_dark_scene = True if rgb_frame is None else (float(np.mean(rgb_frame)) < 75.0)
+    had_rgb_fire = len(confirmed_fires) > 0
 
     # Rescue fires hidden behind thick smoke or darkness via thermal hotspot mask
     hot_mask = (tgrid >= hotspot_c).astype(np.uint8) * 255
@@ -115,14 +142,21 @@ def fuse_rgb_thermal_detections(
             hbox = (hx, hy, hx + hbw, hy + hbh)
             already = False
             for fdet in confirmed_fires:
-                inter = box_intersection(hbox, fdet.box)
-                if box_iou(hbox, fdet.box) >= 0.25 or (inter > 0.0 and inter / min(box_area(hbox), box_area(fdet.box)) >= 0.45):
+                fbox_check = fdet.box if strict_veto else _expand_box(fdet.box, 0.35, w, h)
+                inter = box_intersection(hbox, fbox_check)
+                if (
+                    box_iou(hbox, fdet.box) >= (0.25 if strict_veto else 0.15)
+                    or box_iou(hbox, fbox_check) >= 0.15
+                    or (inter > 0.0 and inter / max(1.0, min(box_area(hbox), box_area(fbox_check))) >= (0.45 if strict_veto else 0.35))
+                ):
                     already = True
                     break
             if already:
                 continue
             roi = tgrid[hy : hy + hbh, hx : hx + hbw]
             peak_c = float(np.percentile(roi, 95)) if roi.size >= 16 else float(np.max(roi))
+            if not (strict_veto or is_dark_scene or (not had_rgb_fire and peak_c >= 220.0)):
+                continue
             conf = float(np.clip(0.72 + 0.23 * ((peak_c - hotspot_c) / 220.0), 0.72, 0.95))
             rescued = Detection("fire", round(conf, 4), hbox, temp_c=round(peak_c, 1))
             fused.append(rescued)

@@ -566,6 +566,8 @@ class Engine:
 
                 def _poll_live_telemetry():
                     while not self.stop_signal.is_set() and not tel_stop.is_set():
+                        with self.lock:
+                            cur_view_mode = str(self.status.get('view_mode') or 'rgb')
                         try:
                             with urllib.request.urlopen('http://127.0.0.1:8765/telemetry', timeout=0.35) as resp:
                                 payload = json.loads(resp.read().decode('utf-8'))
@@ -586,7 +588,8 @@ class Engine:
                                                 self._live_thermal_ts = time.monotonic()
                             except Exception:
                                 pass
-                        tel_stop.wait(0.25 if is_local_bridge else 0.5)
+                        poll_interval = (0.5 if cur_view_mode == 'rgb' else 0.25) if is_local_bridge else 0.5
+                        tel_stop.wait(poll_interval)
 
                 tel_thread = threading.Thread(target=_poll_live_telemetry, daemon=True)
                 tel_thread.start()
@@ -628,7 +631,13 @@ class Engine:
                             temp_c = self._live_thermal_c
                 if temp_c is not None:
                     if thermal_fusion:
-                        detections, max_temp_c = fuse_rgb_thermal_detections(detections, temp_c, (h, w))
+                        detections, max_temp_c = fuse_rgb_thermal_detections(
+                            detections,
+                            temp_c,
+                            (h, w),
+                            rgb_frame=frame,
+                            strict_veto=(config['kind'] == 'demo'),
+                        )
                     else:
                         max_temp_c = round(float(np.percentile(temp_c, 99.8)), 1)
 

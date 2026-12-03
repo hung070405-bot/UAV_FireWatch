@@ -193,7 +193,7 @@ function initTacticalMap() {
 
   satelliteLayer = window.L.tileLayer(
     'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    { maxZoom: 19, attribution: 'Esri World Imagery' }
+    { maxNativeZoom: 17, maxZoom: 20, attribution: 'Esri World Imagery' }
   );
 
   const homeIcon = window.L.divIcon({

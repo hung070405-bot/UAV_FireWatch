@@ -517,8 +517,8 @@
         
         <visual name="thermal_core_0_0">
           <cast_shadows>false</cast_shadows>
-          <pose>-9.97 -9.21 0.52 0 0 0.680</pose>
-          <geometry><cylinder><radius>1.35</radius><length>0.40</length></cylinder></geometry>
+          <pose>-9.97 -9.21 0.91 0 0 0.680</pose>
+          <geometry><cylinder><radius>0.95</radius><length>1.25</length></cylinder></geometry>
           <material>
             <ambient>0.18 0.04 0.01 1</ambient>
             <diffuse>0.26 0.07 0.02 1</diffuse>
@@ -530,8 +530,8 @@
         </visual>
         <visual name="thermal_core_0_1">
           <cast_shadows>false</cast_shadows>
-          <pose>-6.00 -6.00 0.65 0 0 0.680</pose>
-          <geometry><cylinder><radius>1.35</radius><length>0.40</length></cylinder></geometry>
+          <pose>-6.00 -6.00 1.04 0 0 0.680</pose>
+          <geometry><cylinder><radius>0.95</radius><length>1.25</length></cylinder></geometry>
           <material>
             <ambient>0.18 0.04 0.01 1</ambient>
             <diffuse>0.26 0.07 0.02 1</diffuse>
@@ -543,8 +543,8 @@
         </visual>
         <visual name="thermal_core_0_2">
           <cast_shadows>false</cast_shadows>
-          <pose>-2.03 -2.79 0.48 0 0 0.680</pose>
-          <geometry><cylinder><radius>1.35</radius><length>0.40</length></cylinder></geometry>
+          <pose>-2.03 -2.79 0.87 0 0 0.680</pose>
+          <geometry><cylinder><radius>0.95</radius><length>1.25</length></cylinder></geometry>
           <material>
             <ambient>0.18 0.04 0.01 1</ambient>
             <diffuse>0.26 0.07 0.02 1</diffuse>
@@ -565,8 +565,8 @@
         </visual>
         <visual name="thermal_core_1_0">
           <cast_shadows>false</cast_shadows>
-          <pose>2.91 1.94 0.11 0 0 0.920</pose>
-          <geometry><cylinder><radius>1.35</radius><length>0.40</length></cylinder></geometry>
+          <pose>2.91 1.94 0.50 0 0 0.920</pose>
+          <geometry><cylinder><radius>0.95</radius><length>1.25</length></cylinder></geometry>
           <material>
             <ambient>0.18 0.04 0.01 1</ambient>
             <diffuse>0.26 0.07 0.02 1</diffuse>
@@ -578,8 +578,8 @@
         </visual>
         <visual name="thermal_core_1_1">
           <cast_shadows>false</cast_shadows>
-          <pose>6.00 6.00 -0.16 0 0 0.920</pose>
-          <geometry><cylinder><radius>1.35</radius><length>0.40</length></cylinder></geometry>
+          <pose>6.00 6.00 0.23 0 0 0.920</pose>
+          <geometry><cylinder><radius>0.95</radius><length>1.25</length></cylinder></geometry>
           <material>
             <ambient>0.18 0.04 0.01 1</ambient>
             <diffuse>0.26 0.07 0.02 1</diffuse>
@@ -591,8 +591,8 @@
         </visual>
         <visual name="thermal_core_1_2">
           <cast_shadows>false</cast_shadows>
-          <pose>9.09 10.06 -0.38 0 0 0.920</pose>
-          <geometry><cylinder><radius>1.35</radius><length>0.40</length></cylinder></geometry>
+          <pose>9.09 10.06 0.01 0 0 0.920</pose>
+          <geometry><cylinder><radius>0.95</radius><length>1.25</length></cylinder></geometry>
           <material>
             <ambient>0.18 0.04 0.01 1</ambient>
             <diffuse>0.26 0.07 0.02 1</diffuse>
@@ -823,8 +823,8 @@
         
         <visual name="thermal_core_0_0">
           <cast_shadows>false</cast_shadows>
-          <pose>4.40 -4.73 -0.06 0 0 2.320</pose>
-          <geometry><cylinder><radius>1.35</radius><length>0.40</length></cylinder></geometry>
+          <pose>4.40 -4.73 0.33 0 0 2.320</pose>
+          <geometry><cylinder><radius>0.95</radius><length>1.25</length></cylinder></geometry>
           <material>
             <ambient>0.18 0.04 0.01 1</ambient>
             <diffuse>0.26 0.07 0.02 1</diffuse>
@@ -836,8 +836,8 @@
         </visual>
         <visual name="thermal_core_0_1">
           <cast_shadows>false</cast_shadows>
-          <pose>0.00 0.00 0.26 0 0 2.320</pose>
-          <geometry><cylinder><radius>1.35</radius><length>0.40</length></cylinder></geometry>
+          <pose>0.00 0.00 0.65 0 0 2.320</pose>
+          <geometry><cylinder><radius>0.95</radius><length>1.25</length></cylinder></geometry>
           <material>
             <ambient>0.18 0.04 0.01 1</ambient>
             <diffuse>0.26 0.07 0.02 1</diffuse>
@@ -849,8 +849,8 @@
         </visual>
         <visual name="thermal_core_0_2">
           <cast_shadows>false</cast_shadows>
-          <pose>-4.40 4.73 0.79 0 0 2.320</pose>
-          <geometry><cylinder><radius>1.35</radius><length>0.40</length></cylinder></geometry>
+          <pose>-4.40 4.73 1.18 0 0 2.320</pose>
+          <geometry><cylinder><radius>0.95</radius><length>1.25</length></cylinder></geometry>
           <material>
             <ambient>0.18 0.04 0.01 1</ambient>
             <diffuse>0.26 0.07 0.02 1</diffuse>
@@ -994,8 +994,8 @@
         </visual>
         <visual name="thermal_core">
           <cast_shadows>false</cast_shadows>
-          <pose>0.0 0.0 0.22 0 0 0</pose>
-          <geometry><cylinder><radius>1.05</radius><length>0.36</length></cylinder></geometry>
+          <pose>0.0 0.0 0.58 0 0 0</pose>
+          <geometry><cylinder><radius>0.85</radius><length>1.15</length></cylinder></geometry>
           <material>
             <ambient>0.18 0.04 0.01 1</ambient>
             <diffuse>0.26 0.07 0.02 1</diffuse>
@@ -1082,8 +1082,8 @@
         </visual>
         <visual name="thermal_core">
           <cast_shadows>false</cast_shadows>
-          <pose>0.0 0.0 0.22 0 0 0</pose>
-          <geometry><cylinder><radius>1.16</radius><length>0.36</length></cylinder></geometry>
+          <pose>0.0 0.0 0.64 0 0 0</pose>
+          <geometry><cylinder><radius>0.94</radius><length>1.26</length></cylinder></geometry>
           <material>
             <ambient>0.18 0.04 0.01 1</ambient>
             <diffuse>0.26 0.07 0.02 1</diffuse>
@@ -1170,8 +1170,8 @@
         </visual>
         <visual name="thermal_core">
           <cast_shadows>false</cast_shadows>
-          <pose>0.0 0.0 0.22 0 0 0</pose>
-          <geometry><cylinder><radius>1.05</radius><length>0.36</length></cylinder></geometry>
+          <pose>0.0 0.0 0.58 0 0 0</pose>
+          <geometry><cylinder><radius>0.85</radius><length>1.15</length></cylinder></geometry>
           <material>
             <ambient>0.18 0.04 0.01 1</ambient>
             <diffuse>0.26 0.07 0.02 1</diffuse>

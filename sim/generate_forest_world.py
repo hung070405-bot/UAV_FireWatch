@@ -909,8 +909,8 @@ def _wildfire_front(name, segs, flame_rate, smoke_cx, smoke_cy, smoke_yaw, smoke
             logs_xml.append(f"""
         <visual name="thermal_core_{idx}_{ci}">
           <cast_shadows>false</cast_shadows>
-          <pose>{lx_i:.2f} {ly_i:.2f} {lz_i + 0.26:.2f} 0 0 {yaw:.3f}</pose>
-          <geometry><cylinder><radius>1.35</radius><length>0.40</length></cylinder></geometry>
+          <pose>{lx_i:.2f} {ly_i:.2f} {lz_i + 0.65:.2f} 0 0 {yaw:.3f}</pose>
+          <geometry><cylinder><radius>0.95</radius><length>1.25</length></cylinder></geometry>
           <material>
             <ambient>0.18 0.04 0.01 1</ambient>
             <diffuse>0.26 0.07 0.02 1</diffuse>
@@ -1018,8 +1018,8 @@ def _spot_fire_model(name, cx, cy, scale=1.0, has_smoke=True, has_sparks=True):
         </visual>
         <visual name="thermal_core">
           <cast_shadows>false</cast_shadows>
-          <pose>0.0 0.0 0.22 0 0 0</pose>
-          <geometry><cylinder><radius>{1.05 * scale:.2f}</radius><length>0.36</length></cylinder></geometry>
+          <pose>0.0 0.0 {0.58 * scale:.2f} 0 0 0</pose>
+          <geometry><cylinder><radius>{0.85 * scale:.2f}</radius><length>{1.15 * scale:.2f}</length></cylinder></geometry>
           <material>
             <ambient>0.18 0.04 0.01 1</ambient>
             <diffuse>0.26 0.07 0.02 1</diffuse>

@@ -23,6 +23,8 @@ class BridgeState:
         self.thermal_cond = threading.Condition()
         self.thermal_jpeg = self._placeholder_jpeg("Waiting for Gazebo thermal sensor...")
         self.thermal_raw_png = self._empty_thermal_png()
+        self._latest_temp_c = None
+        self._thermal_jpg_seq = -1
         self.thermal_seq = 0
         self.has_live_thermal = False
         self.min_temp_c = 25.0
@@ -72,7 +74,7 @@ class BridgeState:
 
     @staticmethod
     def _empty_thermal_png():
-        arr = np.full((183, 320), 3, dtype=np.uint8)
+        arr = np.full((92, 160), 3, dtype=np.uint8)
         ok, buf = cv2.imencode(".png", arr)
         return buf.tobytes() if ok else b""
 
@@ -88,21 +90,23 @@ class BridgeState:
         max_c = float(np.percentile(temp_c, 99.8))
         raw_u8 = np.clip((temp_c - 20.0) / 400.0 * 255.0, 0.0, 255.0).astype(np.uint8)
         ok_png, png_buf = cv2.imencode(".png", raw_u8)
-        span = max(60.0, max_c - 15.0)
-        disp_u8 = np.clip((temp_c - 20.0) / span * 255.0, 0.0, 255.0).astype(np.uint8)
-        color = cv2.applyColorMap(disp_u8, cv2.COLORMAP_INFERNO)
-        ok_jpg, jpg_buf = cv2.imencode(".jpg", color, [cv2.IMWRITE_JPEG_QUALITY, 84])
         with self.thermal_cond:
             if ok_png:
                 self.thermal_raw_png = png_buf.tobytes()
-            if ok_jpg:
-                self.thermal_jpeg = jpg_buf.tobytes()
+            self._latest_temp_c = temp_c.copy()
             self.min_temp_c = round(min_c, 1)
             self.max_temp_c = round(max_c, 1)
             self.thermal_seq += 1
             self.has_live_thermal = True
             self.thermal_updated_at = time.time()
             self.thermal_cond.notify_all()
+
+    def _render_thermal_jpeg(self, temp_c: np.ndarray, max_c: float) -> bytes | None:
+        span = max(60.0, max_c - 15.0)
+        disp_u8 = np.clip((temp_c - 20.0) / span * 255.0, 0.0, 255.0).astype(np.uint8)
+        color = cv2.applyColorMap(disp_u8, cv2.COLORMAP_INFERNO)
+        ok_jpg, jpg_buf = cv2.imencode(".jpg", color, [cv2.IMWRITE_JPEG_QUALITY, 84])
+        return jpg_buf.tobytes() if ok_jpg else None
 
     def get_telemetry(self):
         with self.tel_lock:
@@ -415,8 +419,18 @@ def make_handler(state: BridgeState):
                         with state.thermal_cond:
                             if state.thermal_seq == last_seq:
                                 state.thermal_cond.wait(timeout=0.5)
-                            jpg = state.thermal_jpeg
                             last_seq = state.thermal_seq
+                            needs_render = state._latest_temp_c is not None and state._thermal_jpg_seq != last_seq
+                            temp_snapshot = state._latest_temp_c if needs_render else None
+                            max_snapshot = state.max_temp_c
+                            jpg = state.thermal_jpeg
+                        if temp_snapshot is not None:
+                            rendered = state._render_thermal_jpeg(temp_snapshot, max_snapshot)
+                            if rendered is not None:
+                                with state.thermal_cond:
+                                    state.thermal_jpeg = rendered
+                                    state._thermal_jpg_seq = last_seq
+                                jpg = rendered
                         self.wfile.write(
                             b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
                             + str(len(jpg)).encode("ascii")
