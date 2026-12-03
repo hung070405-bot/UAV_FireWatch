@@ -104,8 +104,15 @@
 
       <section id="tactical-map-section" class="pip-map" aria-labelledby="map-heading">
         <h2 id="map-heading" class="sr-only">Bản đồ tác chiến GIS</h2>
-        <div class="pip-tools">
+        <div id="pipDragHandle" class="pip-tools" title="Kéo để di chuyển bản đồ · nhấp đúp để đặt lại vị trí">
           <div class="pip-tools-group">
+            <span class="pip-grip" aria-hidden="true">
+              <svg viewBox="0 0 12 16" width="10" height="14" fill="currentColor">
+                <circle cx="3" cy="3" r="1.2"/><circle cx="9" cy="3" r="1.2"/>
+                <circle cx="3" cy="8" r="1.2"/><circle cx="9" cy="8" r="1.2"/>
+                <circle cx="3" cy="13" r="1.2"/><circle cx="9" cy="13" r="1.2"/>
+              </svg>
+            </span>
             <button type="button" id="mapLayerToggle" class="pip-btn" aria-pressed="true">Lưới</button>
             <button type="button" id="mapFollowToggle" class="pip-btn" aria-pressed="true">Theo UAV</button>
             <button type="button" id="mapClearPins" class="pip-btn pip-only-expanded">Xóa ghim</button>

@@ -441,12 +441,14 @@ button:disabled {
 .hud-top-left {
   position: absolute;
   top: 14px;
-  left: 14px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 18;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 8px;
-  max-width: min(440px, calc(100% - 210px));
+  max-width: min(460px, calc(100% - 260px));
 }
 
 .hud-alert-chip {
@@ -680,6 +682,13 @@ button:disabled {
   height: min(520px, calc(100% - 86px));
 }
 
+.pip-map.is-dragging {
+  transition: none !important;
+  cursor: grabbing;
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.72);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
 .pip-tools {
   display: flex;
   align-items: center;
@@ -688,6 +697,25 @@ button:disabled {
   padding: 6px 8px;
   background-color: rgba(15, 17, 16, 0.92);
   border-block-end: 1px solid rgba(255, 255, 255, 0.1);
+  flex-shrink: 0;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.pip-map.is-dragging .pip-tools {
+  cursor: grabbing;
+}
+
+.pip-tools button {
+  cursor: pointer;
+}
+
+.pip-grip {
+  display: inline-flex;
+  align-items: center;
+  color: var(--char-400);
+  margin-inline-end: 2px;
   flex-shrink: 0;
 }
 
@@ -1383,6 +1411,18 @@ button:disabled {
   .pip-map,
   .pip-map.is-expanded {
     height: 280px;
+    left: auto !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+  }
+
+  .pip-tools {
+    cursor: default;
+  }
+
+  .pip-grip {
+    display: none;
   }
 
   .pip-footer {

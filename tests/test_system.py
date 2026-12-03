@@ -576,6 +576,8 @@ def test_gazebo_presets_and_procedural_meshes():
     assert 'type="thermal"' in gimbal_text
     assert 'gz-sim-thermal-sensor-system' in gimbal_text
     assert '/firewatch/thermal/image' in gimbal_text
+    assert 'CameraZoomPlugin' not in gimbal_text
+    assert gimbal_text.count('<horizontal_fov>1.38</horizontal_fov>') == 2
 
 
 def test_smoke_track_persistence_across_missed_frames():

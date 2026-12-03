@@ -139,6 +139,7 @@ let satelliteLayer = null;
 let satelliteEnabled = true;
 let followUav = true;
 let mapExpanded = false;
+let pipCustomPos = false;
 let uavMarker = null;
 let homeMarker = null;
 let fovLayer = null;
@@ -150,6 +151,112 @@ let inspectTargetMarker = null;
 let mapPopupOpen = false;
 let lastPanLatLng = null;
 
+function clampPipPosition(leftPx, topPx) {
+  const card = $('tactical-map-section');
+  const stage = $('monitor');
+  if (!card || !stage || window.innerWidth <= 960) return null;
+  const pad = 12;
+  const maxLeft = Math.max(pad, stage.clientWidth - card.offsetWidth - pad);
+  const maxTop = Math.max(pad, stage.clientHeight - card.offsetHeight - pad);
+  const left = Math.max(pad, Math.min(maxLeft, Math.round(leftPx)));
+  const top = Math.max(pad, Math.min(maxTop, Math.round(topPx)));
+  card.style.left = left + 'px';
+  card.style.top = top + 'px';
+  card.style.right = 'auto';
+  card.style.bottom = 'auto';
+  pipCustomPos = true;
+  return { left, top, maxLeft, maxTop };
+}
+
+function resetPipPosition() {
+  const card = $('tactical-map-section');
+  if (!card) return;
+  card.style.left = '';
+  card.style.top = '';
+  card.style.right = '';
+  card.style.bottom = '';
+  pipCustomPos = false;
+  try {
+    localStorage.removeItem('firewatch_pip_pos');
+  } catch (_) {}
+  if (tacticalMap) setTimeout(() => tacticalMap && tacticalMap.invalidateSize(), 60);
+}
+
+function initDraggablePipMap() {
+  const card = $('tactical-map-section');
+  const handle = $('pipDragHandle');
+  const stage = $('monitor');
+  if (!card || !handle || !stage) return;
+
+  try {
+    const saved = JSON.parse(localStorage.getItem('firewatch_pip_pos') || 'null');
+    if (saved && typeof saved.rx === 'number' && typeof saved.ry === 'number' && window.innerWidth > 960) {
+      const pad = 12;
+      const maxLeft = Math.max(pad, stage.clientWidth - card.offsetWidth - pad);
+      const maxTop = Math.max(pad, stage.clientHeight - card.offsetHeight - pad);
+      clampPipPosition(saved.rx * maxLeft, saved.ry * maxTop);
+    }
+  } catch (_) {}
+
+  let dragState = null;
+
+  handle.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || window.innerWidth <= 960) return;
+    if (e.target && e.target.closest('button')) return;
+    const stageRect = stage.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    const startLeft = cardRect.left - stageRect.left;
+    const startTop = cardRect.top - stageRect.top;
+    dragState = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startLeft,
+      startTop,
+      lastPos: clampPipPosition(startLeft, startTop)
+    };
+    card.classList.add('is-dragging');
+    try {
+      handle.setPointerCapture(e.pointerId);
+    } catch (_) {}
+    e.preventDefault();
+  });
+
+  handle.addEventListener('pointermove', e => {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+    dragState.lastPos = clampPipPosition(dragState.startLeft + dx, dragState.startTop + dy);
+  });
+
+  function finishDrag(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    card.classList.remove('is-dragging');
+    try {
+      if (handle.hasPointerCapture && handle.hasPointerCapture(e.pointerId)) {
+        handle.releasePointerCapture(e.pointerId);
+      }
+    } catch (_) {}
+    const pos = dragState.lastPos;
+    dragState = null;
+    if (pos) {
+      try {
+        const rx = pos.maxLeft > 0 ? pos.left / pos.maxLeft : 1;
+        const ry = pos.maxTop > 0 ? pos.top / pos.maxTop : 1;
+        localStorage.setItem('firewatch_pip_pos', JSON.stringify({ rx, ry }));
+      } catch (_) {}
+    }
+    if (tacticalMap) tacticalMap.invalidateSize();
+  }
+
+  handle.addEventListener('pointerup', finishDrag);
+  handle.addEventListener('pointercancel', finishDrag);
+  handle.addEventListener('dblclick', e => {
+    if (e.target && e.target.closest('button')) return;
+    resetPipPosition();
+  });
+}
+
 function setMapExpanded(expanded) {
   const section = $('tactical-map-section');
   const btn = $('mapExpandToggle');
@@ -160,8 +267,13 @@ function setMapExpanded(expanded) {
     btn.title = mapExpanded ? 'Thu nhỏ bản đồ' : 'Phóng to bản đồ';
     btn.setAttribute('aria-label', btn.title);
   }
-  if (tacticalMap) {
-    setTimeout(() => tacticalMap && tacticalMap.invalidateSize(), 240);
+  if (tacticalMap || pipCustomPos) {
+    setTimeout(() => {
+      if (pipCustomPos && section && window.innerWidth > 960) {
+        clampPipPosition(section.offsetLeft, section.offsetTop);
+      }
+      if (tacticalMap) tacticalMap.invalidateSize();
+    }, 240);
   }
 }
 
@@ -341,7 +453,12 @@ function initTacticalMap() {
   let resizeTimer = null;
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => tacticalMap && tacticalMap.invalidateSize(), 150);
+    resizeTimer = setTimeout(() => {
+      if (pipCustomPos && $('tactical-map-section') && window.innerWidth > 960) {
+        clampPipPosition($('tactical-map-section').offsetLeft, $('tactical-map-section').offsetTop);
+      }
+      if (tacticalMap) tacticalMap.invalidateSize();
+    }, 150);
   });
 }
 
@@ -977,4 +1094,5 @@ if (video) {
 }
 
 initTacticalMap();
+initDraggablePipMap();
 poll();

@@ -207,12 +207,6 @@
         <visualize>0</visualize>
         <topic>/firewatch/rgb/image</topic>
 
-        <plugin filename="CameraZoomPlugin"
-            name="CameraZoomPlugin">
-          <max_zoom>125.0</max_zoom>
-          <slew_rate>0.42514285714</slew_rate>
-        </plugin>
-
       </sensor>
       <sensor name="thermal_camera" type="thermal">
         <gz_frame_id>pitch_link</gz_frame_id>
