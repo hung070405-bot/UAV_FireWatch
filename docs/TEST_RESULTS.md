@@ -1,40 +1,33 @@
-# Kết quả kiểm thử bản bàn giao
+# Kết quả kiểm thử hệ thống FireWatch UAV
 
-Thực hiện ngày 03/10/2026. Dữ liệu dùng cho kiểm thử là cảnh tổng hợp do chương trình tạo; không phải bằng chứng độ chính xác phát hiện cháy ngoài hiện trường.
+Cập nhật ngày 03/12/2026 trên phiên bản mới nhất gồm AI YOLO+ONNX DirectML, hợp nhất ảnh nhiệt RGB+Thermal, bản đồ GIS + điều phối UAV cận cảnh, mô phỏng Gazebo Harmonic qua `gz-transport`, và giao diện Web **Inset Cockpit HUD**.
 
-## Kiểm thử tự động
+## 1. Kiểm thử tự động (`pytest`)
 
-Lệnh: `python -m pytest -q`
+- **Lệnh thực thi:** `.\.venv\Scripts\python.exe -m pytest -v`
+- **Kết quả:** **47 passed in 29.50s** (0 failed, 0 skipped)
+- **Môi trường:** Windows 11, Python 3.14.3, `pytest 9.2.0`, `models/best.onnx` + ONNX Runtime (`DmlExecutionProvider`).
 
-Kết quả thực tế: **20 passed in 3.82s**.
+Các nhóm chức năng đã vượt qua 100% ca kiểm thử trong [`tests/test_system.py`](../tests/test_system.py):
+- **Web, API, SQLite & Bảo mật:** trang chủ/khung hình, start/stop, 9 đầu vào cấu hình sai (`HTTP 400`), upload tệp giả (`HTTP 400`), phát hiện & kết thúc video (`ENDED`), bảo vệ `localhost`/`Origin`/`X-Requested-With` (`HTTP 403`), SQLite lưu bền + xuất CSV thoát công thức (`=2+2` -> `'=2+2`).
+- **AI phát hiện & chống báo nhầm:** `ColorDetector`, `YoloDetector` (ONNX + SAHI 2×2), gộp box lửa lồng nhau, `ByteTracker` giữ ID và khói qua khung hình mất dấu, `TemporalAnalyzer` lọc vật thể tĩnh, lọc nền trời, từ chối chữ `H` bãi đáp, da người và áo trắng.
+- **Hợp nhất ảnh nhiệt (`firewatch/thermal.py`):** veto vật thể lạnh (`strict_veto=True`), giữ lửa RGB tự tin và chặn box ma `381C` lệch pha trên tán cây xanh ban ngày (`strict_veto=False`), vẫn cứu hộ hotspot qua khói đặc ban ngày và ban đêm, cùng 4 chế độ xem (`/api/view-mode`).
+- **GIS & Điều phối UAV:** chiếu tia WGS84 + đa giác FOV, phân tầng rủi ro 3 cấp, lưu ghim tọa độ vào `/api/map` & CSV, tính điểm dừng an toàn `compute_inspection_standoff` + giới hạn `120 m`, luồng `/api/uav/inspect` & `/api/uav/resume`, và `BridgeState` trên cầu nối UAV.
 
-Môi trường: Linux, Python 3.12, Flask 3.1.3, OpenCV 4.14.0, NumPy 2.5.3, pytest 9.1.1. Phiên bản thư viện runtime nằm trong `requirements-tested.txt`.
+## 2. Đo hiệu năng & Mô phỏng WSL2 Gazebo Harmonic
 
-Các nhóm đã qua: lọc màu trên cảnh tổng hợp; cảnh báo đủ thời gian; reset khi gián đoạn; chống trùng và tạo đợt mới; SQLite lưu bền và review; trang chủ và JPEG; 9 trường hợp cấu hình không hợp lệ; bảo vệ request cục bộ; upload giả; export CSV; thiếu trọng số AI; upload/video/ảnh minh chứng/EOF; start-stop.
+- **Tốc độ `YoloDetector.detect()` trên Windows (ONNX DirectML — RTX 3050 Laptop GPU):**
+  - Chuẩn khung hình Gazebo mới `768x432`: trung bình **23.83 ms/frame (42.0 FPS)**.
+  - Khung hình `896x512`: trung bình **25.49 ms/frame (39.2 FPS)**.
+- **Luồng `gz-transport` trong WSL2 Gazebo Harmonic (`forest_fire.sdf`):**
+  - Đã thay thế H.264 `GstCameraPlugin` bằng đọc trực tiếp `gz-transport13` để đồng bộ RGB và ảnh nhiệt: xác nhận đồng thời `/firewatch/rgb/image` (`768x432`, `RGB_INT8`) và `/firewatch/thermal/image` (`128x72`, `L_INT16`) phát frame ổn định, không có lỗi plugin.
 
-## Kiểm thử trình duyệt
+## 3. Kiểm thử giao diện Web (`Inset Cockpit HUD`)
 
-Chromium 134 với Playwright 1.51.0, viewport desktop 1440×1080 và mobile 390×844.
+- Kiểm tra tải trực tiếp các route `/`, `/static/style.css`, `/static/app.js` đều trả `HTTP 200`.
+- Kiểm tra hiển thị trên trình duyệt ở kích thước desktop `1440x900` với chế độ **DEMO**: khởi động/dừng từ nút trên thanh HUD, thanh telemetry nổi, các nút `RGB / Ảnh nhiệt / Hợp nhất / Chia đôi`, bản đồ GIS PiP (lớp vệ tinh Esri + FOV UAV + ghim lửa), thẻ duyệt nhanh, và ngăn trượt Thiết lập/Nhật ký đóng mở bằng phím `Escape` hoạt động ổn định, không phát sinh lỗi console hay request thất bại.
 
-| Luồng | Kết quả |
-|---|---|
-| Bắt đầu demo, đợi ALERT, xuất hiện sự kiện | Qua |
-| Hiển thị hộp cảnh báo và ảnh minh chứng | Qua |
-| Nhập ghi chú và xác nhận đúng | Qua |
-| Tải CSV qua liên kết giao diện | Qua |
-| Dừng giám sát | Qua |
-| Upload AVI mẫu, bắt đầu và dừng video | Qua |
-| Không tràn ngang ở viewport mobile | Qua |
-| JavaScript page errors trong phiên kiểm thử | 0 |
+## 4. Giới hạn & phần cần kiểm tra thêm ngoài thực địa
 
-Ảnh `images/dashboard.png` và `images/mobile.png` được chụp từ ứng dụng thật trong phiên kiểm thử. Sự kiện trong ảnh là sự kiện tổng hợp; database kiểm thử không nằm trong ZIP phát hành.
-
-## Chưa kiểm thử và giới hạn kết luận
-
-- Chưa chạy trên máy Windows của người dùng; launcher Windows cần xác minh tại máy đích.
-- Chưa có webcam, UAV, thiết bị capture hoặc RTSP thật để thử kết nối/mất tín hiệu.
-- Chưa có `best.pt` nên chưa thực hiện train, inference YOLO hay đánh giá AI.
-- Chưa kiểm tra âm thanh phát ra loa thật, GPU/CUDA, hiệu năng tải dài hạn hoặc video rất lớn.
-- Chưa có metrics precision, recall, mAP, false alarms/hour trên video thực.
-
-Kết luận: bản MVP đã qua các kiểm thử phần mềm nêu trên và có thể dùng làm nền phát triển. Không kết luận đã đủ tiêu chí nghiệm thu AI/UAV thật hoặc đủ điều kiện vận hành báo cháy thực tế.
+- Các chỉ số AI và định vị GPS trên tập test tự động chạy trên cảnh tổng hợp và thế giới mô phỏng Gazebo 3D; chưa thay thế việc đo `mAP` / tỷ lệ báo nhầm trên video bay thực tế ngoài rừng.
+- Các thiết bị phần cứng thật (webcam USB ngoài trời, drone ArduPilot thực tế, radio telemetry và loa cảnh báo trên trình duyệt thật) cần kiểm tra thực nghiệm trực tiếp khi tích hợp bay thật.

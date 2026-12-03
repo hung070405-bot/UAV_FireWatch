@@ -52,6 +52,12 @@ def create_app(data_root=None):
 
     @app.get('/api/telemetry')
     def telemetry():
+        snap = engine.snapshot()
+        if snap.get('running') and isinstance(snap.get('uav'), dict) and snap['uav'].get('simulated'):
+            uav = dict(snap['uav'])
+            uav['connected'] = True
+            uav['simulated'] = True
+            return jsonify(uav)
         try:
             with urllib.request.urlopen('http://127.0.0.1:8765/telemetry', timeout=0.35) as resp:
                 data = json.loads(resp.read().decode('utf-8'))
@@ -61,7 +67,6 @@ def create_app(data_root=None):
                     return jsonify(data)
         except Exception:
             pass
-        snap = engine.snapshot()
         if snap.get('running') and isinstance(snap.get('uav'), dict):
             uav = dict(snap['uav'])
             uav['connected'] = True

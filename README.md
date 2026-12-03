@@ -69,10 +69,10 @@ UAV_FireWatch/
 │   └── worlds/                   # World SDF (forest_fire*.sdf), meshes/ và textures/
 ├── models/                       # Trọng số AI (best.onnx, best.pt, best_openvino_model/)
 ├── scripts/                      # Tiện ích prepare_hard_neg_dataset, train, evaluate, export ONNX, check UI
-├── templates/ & static/          # Giao diện web tiếng Việt (HTML/CSS/JS, Leaflet offline, fonts)
+├── templates/ & static/          # Giao diện Inset Cockpit HUD (Leaflet GIS PiP, ngăn trượt, fonts)
 ├── docs/                         # Tài liệu SRS, kế hoạch kiểm thử, kịch bản demo & sơ đồ UML (docs/uml/)
 └── tests/
-    └── test_system.py            # Bộ kiểm thử đơn vị và tích hợp (46 ca kiểm thử pytest)
+    └── test_system.py            # Bộ kiểm thử đơn vị và tích hợp (47 ca kiểm thử pytest)
 ```
 
 ---
@@ -258,7 +258,7 @@ Bảng `events` được quản lý tại `firewatch/storage.py` với các cộ
 
 ## Kiểm thử tự động
 
-Chạy toàn bộ 46 ca kiểm thử đơn vị và tích hợp tại thư mục `UAV_FireWatch`:
+Chạy toàn bộ 47 ca kiểm thử đơn vị và tích hợp tại thư mục `UAV_FireWatch`:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install pytest
@@ -268,7 +268,7 @@ Chạy toàn bộ 46 ca kiểm thử đơn vị và tích hợp tại thư mục
 Phạm vi kiểm thử trong `tests/test_system.py` bao gồm:
 - Bộ phát hiện màu, lọc vùng trời, từ chối da người / áo trắng không cháy và loại trừ vật thể tĩnh giả lập lửa (xe tải, mái tôn, bãi đáp chữ H).
 - Bộ phát hiện hybrid YOLO + ONNX Runtime + SAHI 2×2, giữ dấu vết khói qua khung hình mất tín hiệu (`ByteTracker`) và bổ sung cột khói gắn với đám cháy.
-- Hợp nhất RGB + Thermal IR (`firewatch/thermal.py`: Thermal Veto nguồn nguội, cứu điểm nóng ban đêm, 4 chế độ xem `/api/view-mode`).
+- Hợp nhất RGB + Thermal IR (`firewatch/thermal.py`: Thermal Veto nguồn nguội, chống box ma lệch pha trên tán cây xanh ban ngày, cứu điểm nóng ban đêm/khói đặc, 4 chế độ xem `/api/view-mode`).
 - Phép chiếu tọa độ WGS84 (`geo.py`), tính điểm đứng ngắm standoff + geofence `120 m`, điều khiển kiểm tra cận cảnh (`/api/uav/inspect`, `/api/uav/resume`, `BridgeState`), phân tầng rủi ro, SQLite và `AlarmGate`.
 - Bảo vệ truy cập cục bộ trên API Flask, upload video, stream MJPEG, xuất CSV và xác thực 3 file world SDF + gimbal cảm biến ảnh nhiệt Gazebo.
 
