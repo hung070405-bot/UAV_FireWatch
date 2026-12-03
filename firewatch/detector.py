@@ -1027,9 +1027,9 @@ class YoloDetector:
         yolo_fires = _dedup_fire_boxes(yolo_fires)
         context_zones = [d.box for d in yolo_smokes] + [d.box for d in yolo_fires]
         scene_changed = self._temporal.frame_diff is None or self._temporal.global_motion >= 12.0
-        if self._thermal_idx % 2 == 0 or scene_changed:
+        if self._thermal_idx % 3 == 0 or scene_changed:
             thermal_fires = [
-                d for d in self._thermal.detect(frame, smooth=False, detect_smoke=False, max_dim=800)
+                d for d in self._thermal.detect(frame, smooth=False, detect_smoke=False, max_dim=480)
                 if d.label == "fire"
             ]
             self._thermal_cache = thermal_fires
@@ -1078,11 +1078,24 @@ class YoloDetector:
         if not zones or ux2 <= ux1 + 8 or uy2 <= uy1 + 8:
             return smokes
 
-        roi = frame[uy1:uy2, ux1:ux2]
-        rh, rw = roi.shape[:2]
-        plume_zone = np.zeros((rh, rw), dtype=np.uint8)
+        roi_full = frame[uy1:uy2, ux1:ux2]
+        rh_full, rw_full = roi_full.shape[:2]
+        plume_zone_full = np.zeros((rh_full, rw_full), dtype=np.uint8)
         for px1, py1, px2, py2 in zones:
-            plume_zone[py1 - uy1 : py2 - uy1, px1 - ux1 : px2 - ux1] = 255
+            plume_zone_full[py1 - uy1 : py2 - uy1, px1 - ux1 : px2 - ux1] = 255
+
+        max_roi_dim = max(rh_full, rw_full)
+        if max_roi_dim > 360:
+            scale = 360.0 / float(max_roi_dim)
+            sw = max(8, int(round(rw_full * scale)))
+            sh = max(8, int(round(rh_full * scale)))
+            roi = cv2.resize(roi_full, (sw, sh), interpolation=cv2.INTER_AREA)
+            plume_zone = cv2.resize(plume_zone_full, (sw, sh), interpolation=cv2.INTER_NEAREST)
+        else:
+            scale = 1.0
+            roi = roi_full
+            plume_zone = plume_zone_full
+        rh, rw = roi.shape[:2]
 
         hsv = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)
         ycrcb = cv2.cvtColor(roi, cv2.COLOR_BGR2YCrCb)
@@ -1092,7 +1105,7 @@ class YoloDetector:
         b16 = roi[:, :, 0].astype(np.int16)
         r16 = roi[:, :, 2].astype(np.int16)
 
-        sky_cut = max(0, int(h * 0.38) - uy1)
+        sky_cut = int(round(max(0, int(h * 0.38) - uy1) * scale))
         sky_px = np.zeros((rh, rw), dtype=bool)
         if sky_cut > 0:
             top = min(rh, sky_cut)
@@ -1115,8 +1128,8 @@ class YoloDetector:
             & (plume_zone > 0)
         ).astype(np.uint8) * 255
 
-        k_open = max(3, int(round(min(h, w) * 0.005)) | 1)
-        k_close = max(11, int(round(min(h, w) * 0.032)) | 1)
+        k_open = max(3, int(round(min(h, w) * scale * 0.005)) | 1)
+        k_close = max(11, int(round(min(h, w) * scale * 0.032)) | 1)
         smoke_mask = cv2.morphologyEx(
             smoke_mask, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k_open, k_open))
         )
@@ -1125,17 +1138,22 @@ class YoloDetector:
         )
         contours, _ = cv2.findContours(smoke_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
-        frame_pixels = float(h * w)
+        frame_pixels = float(h * w) * (scale * scale)
         extra = []
+        inv_scale = 1.0 / scale
         for cnt in contours:
             area = cv2.contourArea(cnt)
             ratio = area / frame_pixels
             if not (0.004 <= ratio <= 0.45):
                 continue
             sx, sy, sbw, sbh = cv2.boundingRect(cnt)
-            if sbw < 12 or sbh < 14:
+            fx = int(round(sx * inv_scale))
+            fy = int(round(sy * inv_scale))
+            fbw = int(round(sbw * inv_scale))
+            fbh = int(round(sbh * inv_scale))
+            if fbw < 12 or fbh < 14:
                 continue
-            box = (ux1 + sx, uy1 + sy, ux1 + sx + sbw, uy1 + sy + sbh)
+            box = (ux1 + fx, uy1 + fy, min(w, ux1 + fx + fbw), min(h, uy1 + fy + fbh))
             if _is_sky_region(frame, box) or _is_structured_hard_surface(frame, box):
                 continue
             bcx = (box[0] + box[2]) * 0.5

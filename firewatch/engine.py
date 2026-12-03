@@ -588,7 +588,7 @@ class Engine:
                                                 self._live_thermal_ts = time.monotonic()
                             except Exception:
                                 pass
-                        poll_interval = (0.5 if cur_view_mode == 'rgb' else 0.25) if is_local_bridge else 0.5
+                        poll_interval = (0.25 if cur_view_mode == 'rgb' else 0.15) if is_local_bridge else 0.5
                         tel_stop.wait(poll_interval)
 
                 tel_thread = threading.Thread(target=_poll_live_telemetry, daemon=True)
@@ -679,7 +679,7 @@ class Engine:
                 cv2.rectangle(frame, (20, 52), (168, 82), badge_color, 1)
                 cv2.putText(frame, state, (30, 73), cv2.FONT_HERSHEY_SIMPLEX, 0.58,
                             (240, 248, 244), 1, cv2.LINE_AA)
-                encoded, buffer = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 86])
+                encoded, buffer = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
                 if not encoded:
                     raise ValueError('Không mã hóa được khung hình.')
                 event_id = None

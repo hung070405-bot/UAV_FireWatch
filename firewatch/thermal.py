@@ -64,6 +64,34 @@ def _expand_box(box: tuple[int, int, int, int], ratio: float, w: int, h: int) ->
     )
 
 
+def _is_dark_scene(rgb_frame: np.ndarray | None) -> bool:
+    """Detect genuine night/dark scenes without confusing shaded green forest canopies for night."""
+    if rgb_frame is None or rgb_frame.size == 0:
+        return True
+    gray = cv2.cvtColor(rgb_frame, cv2.COLOR_BGR2GRAY) if rgb_frame.ndim == 3 else rgb_frame
+    return bool(float(np.percentile(gray, 50)) < 36.0 and float(np.percentile(gray, 80)) < 52.0)
+
+
+def _is_green_foliage_roi(rgb_frame: np.ndarray | None, box: tuple[int, int, int, int]) -> bool:
+    """Return True when the ROI is dominated by cool green foliage/grass with no warm flame core."""
+    if rgb_frame is None or rgb_frame.ndim != 3:
+        return False
+    fh, fw = int(rgb_frame.shape[0]), int(rgb_frame.shape[1])
+    x1 = max(0, min(fw - 1, int(box[0])))
+    y1 = max(0, min(fh - 1, int(box[1])))
+    x2 = max(x1 + 1, min(fw, int(box[2])))
+    y2 = max(y1 + 1, min(fh, int(box[3])))
+    roi = rgb_frame[y1:y2, x1:x2]
+    if roi.shape[0] < 4 or roi.shape[1] < 4:
+        return False
+    b = roi[:, :, 0].astype(np.int16)
+    g = roi[:, :, 1].astype(np.int16)
+    r = roi[:, :, 2].astype(np.int16)
+    green_frac = float(np.mean((g > r + 6) & (g > b + 6)))
+    warm_frac = float(np.mean((r >= 155) & (r > g + 22)))
+    return green_frac >= 0.42 and warm_frac < 0.02
+
+
 def fuse_rgb_thermal_detections(
     detections: list[Detection],
     temp_c: np.ndarray,
@@ -125,7 +153,7 @@ def fuse_rgb_thermal_detections(
         if updated.label == "fire":
             confirmed_fires.append(updated)
 
-    is_dark_scene = True if rgb_frame is None else (float(np.mean(rgb_frame)) < 75.0)
+    is_dark_scene = _is_dark_scene(rgb_frame)
     had_rgb_fire = len(confirmed_fires) > 0
 
     # Rescue fires hidden behind thick smoke or darkness via thermal hotspot mask
@@ -156,6 +184,8 @@ def fuse_rgb_thermal_detections(
             roi = tgrid[hy : hy + hbh, hx : hx + hbw]
             peak_c = float(np.percentile(roi, 95)) if roi.size >= 16 else float(np.max(roi))
             if not (strict_veto or is_dark_scene or (not had_rgb_fire and peak_c >= 220.0)):
+                continue
+            if not strict_veto and not is_dark_scene and _is_green_foliage_roi(rgb_frame, hbox):
                 continue
             conf = float(np.clip(0.72 + 0.23 * ((peak_c - hotspot_c) / 220.0), 0.72, 0.95))
             rescued = Detection("fire", round(conf, 4), hbox, temp_c=round(peak_c, 1))

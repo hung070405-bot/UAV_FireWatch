@@ -74,7 +74,7 @@ class BridgeState:
 
     @staticmethod
     def _empty_thermal_png():
-        arr = np.full((92, 160), 3, dtype=np.uint8)
+        arr = np.full((72, 128), 3, dtype=np.uint8)
         ok, buf = cv2.imencode(".png", arr)
         return buf.tobytes() if ok else b""
 
@@ -318,6 +318,55 @@ class BridgeState:
             except Exception:
                 self.stop_event.wait(1.5)
 
+    def rgb_gz_loop(self) -> bool:
+        """Subscribe directly to Gazebo RGB camera topic over gz-transport (zero H.264 pipeline overhead)."""
+        try:
+            from gz.msgs10.image_pb2 import Image, PixelFormatType
+            from gz.transport13 import Node
+        except ImportError:
+            return False
+
+        node = Node()
+        topics = [
+            "/firewatch/rgb/image",
+            f"/world/{self.world_name}/model/iris_with_gimbal/model/gimbal/link/pitch_link/sensor/camera/image",
+        ]
+
+        def on_rgb(msg: Image):
+            h, w = int(msg.height), int(msg.width)
+            if h <= 0 or w <= 0 or not msg.data:
+                return
+            try:
+                fmt = msg.pixel_format_type
+                if fmt == PixelFormatType.RGB_INT8 and len(msg.data) >= h * w * 3:
+                    arr = np.frombuffer(msg.data[: h * w * 3], dtype=np.uint8).reshape((h, w, 3))
+                    bgr = cv2.cvtColor(arr, cv2.COLOR_RGB2BGR)
+                elif fmt == PixelFormatType.RGBA_INT8 and len(msg.data) >= h * w * 4:
+                    arr = np.frombuffer(msg.data[: h * w * 4], dtype=np.uint8).reshape((h, w, 4))
+                    bgr = cv2.cvtColor(arr, cv2.COLOR_RGBA2BGR)
+                elif fmt == PixelFormatType.BGR_INT8 and len(msg.data) >= h * w * 3:
+                    bgr = np.frombuffer(msg.data[: h * w * 3], dtype=np.uint8).reshape((h, w, 3))
+                else:
+                    return
+                ok, buf = cv2.imencode(".jpg", bgr, [cv2.IMWRITE_JPEG_QUALITY, 80])
+                if ok:
+                    self.set_frame(buf.tobytes())
+            except Exception:
+                pass
+
+        subscribed = False
+        while not self.stop_event.is_set() and not subscribed:
+            for topic in topics:
+                if node.subscribe(Image, topic, on_rgb):
+                    subscribed = True
+                    break
+            if not subscribed:
+                self.stop_event.wait(0.8)
+
+        while not self.stop_event.is_set():
+            self.stop_event.wait(0.5)
+        return True
+
     def thermal_gz_loop(self):
         """Subscribe to Gazebo Harmonic thermal_camera topic (/firewatch/thermal/image)."""
         try:
@@ -536,7 +585,17 @@ def main():
     args = parser.parse_args()
 
     state = BridgeState(world_name=args.world, udp_port=args.udp_port, mavlink_url=args.mavlink)
-    for fn in (state.enable_gazebo_stream_loop, state.gst_reader_loop, state.thermal_gz_loop, state.mavlink_loop):
+    try:
+        import gz.transport13  # noqa: F401
+        has_gz = True
+    except ImportError:
+        has_gz = False
+    loops = (
+        (state.rgb_gz_loop, state.thermal_gz_loop, state.mavlink_loop)
+        if has_gz
+        else (state.enable_gazebo_stream_loop, state.gst_reader_loop, state.thermal_gz_loop, state.mavlink_loop)
+    )
+    for fn in loops:
         threading.Thread(target=fn, daemon=True).start()
 
     server = ThreadingHTTPServer((args.host, args.port), make_handler(state))
