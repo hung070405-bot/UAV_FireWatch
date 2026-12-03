@@ -1,5 +1,17 @@
 const $ = id => document.getElementById(id);
-let uploaded = '', busy = false, lastEvent = null, lastFetchedEventId = null, eventSignature = '', audioContext;
+let uploaded = '';
+let busy = false;
+let isRunning = false;
+let lastEvent = null;
+let lastFetchedEventId = null;
+let dismissedEventId = null;
+let eventSignature = '';
+let audioContext;
+
+function setText(id, value) {
+  const el = $(id);
+  if (el) el.textContent = value;
+}
 
 const labels = {
   IDLE: 'Chưa bắt đầu',
@@ -51,8 +63,10 @@ function viLabels(value) {
 }
 
 function error(message = '') {
-  $('error').textContent = cleanUiText(message);
-  $('error').hidden = !message;
+  const el = $('error');
+  if (!el) return;
+  el.textContent = cleanUiText(message);
+  el.hidden = !message;
 }
 
 async function api(path, data) {
@@ -74,12 +88,57 @@ async function api(path, data) {
   return result;
 }
 
-/* Điều khiển bản đồ tác chiến Leaflet */
+/* Quản lý ngăn trượt Thiết lập & Nhật ký */
+let activeDrawer = null;
+
+function openDrawer(drawerEl, triggerBtn) {
+  if (!drawerEl) return;
+  const isSame = activeDrawer === drawerEl && !drawerEl.hidden;
+  closeDrawers();
+  if (isSame) return;
+
+  drawerEl.hidden = false;
+  if ($('drawerBackdrop')) $('drawerBackdrop').hidden = false;
+  if (triggerBtn) triggerBtn.setAttribute('aria-expanded', 'true');
+  activeDrawer = drawerEl;
+}
+
+function closeDrawers() {
+  [$('settingsDrawer'), $('logsDrawer')].forEach(d => {
+    if (d) d.hidden = true;
+  });
+  [$('openSettingsBtn'), $('openLogsBtn')].forEach(b => {
+    if (b) b.setAttribute('aria-expanded', 'false');
+  });
+  if ($('drawerBackdrop')) $('drawerBackdrop').hidden = true;
+  activeDrawer = null;
+}
+
+if ($('openSettingsBtn')) {
+  $('openSettingsBtn').onclick = () => openDrawer($('settingsDrawer'), $('openSettingsBtn'));
+}
+if ($('openLogsBtn')) {
+  $('openLogsBtn').onclick = async () => {
+    openDrawer($('logsDrawer'), $('openLogsBtn'));
+    try {
+      await refreshEvents();
+    } catch (_) {}
+  };
+}
+if ($('drawerBackdrop')) {
+  $('drawerBackdrop').onclick = closeDrawers;
+}
+document.querySelectorAll('.drawer-close').forEach(btn => {
+  btn.onclick = closeDrawers;
+});
+
+/* Điều khiển bản đồ tác chiến Leaflet dạng PiP */
 const DEFAULT_HOME = [14.160000, 108.000000];
 let tacticalMap = null;
 let satelliteLayer = null;
-let satelliteEnabled = false;
+let satelliteEnabled = true;
 let followUav = true;
+let mapExpanded = false;
 let uavMarker = null;
 let homeMarker = null;
 let fovLayer = null;
@@ -90,6 +149,34 @@ let inspectLineLayer = null;
 let inspectTargetMarker = null;
 let mapPopupOpen = false;
 let lastPanLatLng = null;
+
+function setMapExpanded(expanded) {
+  const section = $('tactical-map-section');
+  const btn = $('mapExpandToggle');
+  mapExpanded = Boolean(expanded);
+  if (section) section.classList.toggle('is-expanded', mapExpanded);
+  if (btn) {
+    btn.setAttribute('aria-expanded', mapExpanded ? 'true' : 'false');
+    btn.title = mapExpanded ? 'Thu nhỏ bản đồ' : 'Phóng to bản đồ';
+    btn.setAttribute('aria-label', btn.title);
+  }
+  if (tacticalMap) {
+    setTimeout(() => tacticalMap && tacticalMap.invalidateSize(), 240);
+  }
+}
+
+if ($('mapExpandToggle')) {
+  $('mapExpandToggle').onclick = () => setMapExpanded(!mapExpanded);
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (activeDrawer) {
+    closeDrawers();
+  } else if (mapExpanded) {
+    setMapExpanded(false);
+  }
+});
 
 function buildUavDivIcon(headingDeg) {
   const hdg = Number.isFinite(headingDeg) ? headingDeg : 0;
@@ -136,7 +223,7 @@ async function dispatchUavInspect(lat, lon) {
     const res = await api('/api/uav/inspect', { lat: Number(lat), lon: Number(lon), alt_m: 15.0 });
     if (tacticalMap) tacticalMap.closePopup();
     if (res && res.mission) {
-      $('fireGeoReadout').textContent = `Đã lệnh UAV tới kiểm tra điểm ${Number(res.mission.target_lat).toFixed(5)}, ${Number(res.mission.target_lon).toFixed(5)} · cao ${Number(res.mission.alt_m).toFixed(0)} m`;
+      setText('fireGeoReadout', `Đã lệnh UAV tới kiểm tra ${Number(res.mission.target_lat).toFixed(5)}, ${Number(res.mission.target_lon).toFixed(5)} · cao ${Number(res.mission.alt_m).toFixed(0)} m`);
     }
   } catch (e) {
     error(e.message);
@@ -149,7 +236,7 @@ function initTacticalMap() {
 
   tacticalMap = window.L.map(host, {
     center: DEFAULT_HOME,
-    zoom: 18,
+    zoom: 17,
     minZoom: 13,
     maxZoom: 20,
     zoomControl: true
@@ -195,6 +282,8 @@ function initTacticalMap() {
     'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     { maxNativeZoom: 17, maxZoom: 20, attribution: 'Esri World Imagery' }
   );
+  satelliteLayer.addTo(tacticalMap);
+  satelliteEnabled = true;
 
   const homeIcon = window.L.divIcon({
     className: 'fw-icon-wrap',
@@ -264,14 +353,18 @@ function setFollowUav(enabled) {
 
 function focusMapPoint(lat, lon, titleText) {
   if (!tacticalMap || lat == null || lon == null) return;
+  closeDrawers();
   setFollowUav(false);
-  const section = $('tactical-map-section');
-  if (section) section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  tacticalMap.flyTo([lat, lon], 19, { duration: 0.45 });
-  window.L.popup()
-    .setLatLng([lat, lon])
-    .setContent(`<div><strong>${cleanUiText(titleText)}</strong><br>Tọa độ: ${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)}</div>`)
-    .openOn(tacticalMap);
+  setMapExpanded(true);
+  setTimeout(() => {
+    if (!tacticalMap) return;
+    tacticalMap.invalidateSize();
+    tacticalMap.flyTo([lat, lon], 18, { duration: 0.45 });
+    window.L.popup()
+      .setLatLng([lat, lon])
+      .setContent(`<div><strong>${cleanUiText(titleText)}</strong><br>Tọa độ: ${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)}</div>`)
+      .openOn(tacticalMap);
+  }, 140);
 }
 
 function updateTacticalMap(status, fallbackTel) {
@@ -370,9 +463,9 @@ function updateTacticalMap(status, fallbackTel) {
   const leadTarget = targets.find(t => t.label === 'fire') || targets[0] || pins[pins.length - 1];
   if (leadTarget) {
     const labelTxt = leadTarget.label === 'smoke' ? 'Khói' : 'Cháy';
-    $('fireGeoReadout').textContent = `Điểm ${labelTxt} chiếu mặt đất: ${Number(leadTarget.lat).toFixed(5)}, ${Number(leadTarget.lon).toFixed(5)} · cách UAV ${Number(leadTarget.distance_m).toFixed(1)} m`;
+    setText('fireGeoReadout', `${labelTxt}: ${Number(leadTarget.lat).toFixed(5)}, ${Number(leadTarget.lon).toFixed(5)} · cách ${Number(leadTarget.distance_m).toFixed(1)} m`);
   } else {
-    $('fireGeoReadout').textContent = 'Chưa có điểm cháy chiếu xuống mặt đất';
+    setText('fireGeoReadout', 'Chưa có điểm cháy chiếu xuống mặt đất');
   }
 }
 
@@ -382,7 +475,7 @@ if ($('mapLayerToggle')) {
     satelliteEnabled = !satelliteEnabled;
     if (satelliteEnabled) {
       satelliteLayer.addTo(tacticalMap);
-      $('mapLayerToggle').textContent = 'Lưới địa hình';
+      $('mapLayerToggle').textContent = 'Lưới';
       $('mapLayerToggle').setAttribute('aria-pressed', 'true');
     } else {
       tacticalMap.removeLayer(satelliteLayer);
@@ -406,7 +499,7 @@ if ($('mapClearPins')) {
     try {
       await api('/api/map/clear-pins', {});
       if (pinLayerGroup) pinLayerGroup.clearLayers();
-      $('fireGeoReadout').textContent = 'Đã xóa ghim cũ · đang tiếp tục quét';
+      setText('fireGeoReadout', 'Đã xóa ghim cũ · đang tiếp tục quét');
     } catch (e) {
       error(e.message);
     }
@@ -417,7 +510,7 @@ if ($('mapResumePatrol')) {
   $('mapResumePatrol').onclick = async () => {
     try {
       await api('/api/uav/resume', {});
-      $('fireGeoReadout').textContent = 'UAV đang quay lại tuyến tuần tra tự động';
+      setText('fireGeoReadout', 'UAV đang quay lại tuyến tuần tra tự động');
     } catch (e) {
       error(e.message);
     }
@@ -425,41 +518,48 @@ if ($('mapResumePatrol')) {
 }
 
 /* Điều khiển biểu mẫu & âm thanh */
-$('kind').onchange = () => {
-  ['file', 'camera', 'stream'].forEach(k => {
-    $(k + 'Options').hidden = $('kind').value !== k;
-  });
-};
+if ($('kind')) {
+  $('kind').onchange = () => {
+    ['file', 'camera', 'stream'].forEach(k => {
+      const grp = $(k + 'Options');
+      if (grp) grp.hidden = $('kind').value !== k;
+    });
+  };
+}
 
-$('mode').onchange = () => {
-  $('baselineOptions').hidden = $('mode').value !== 'baseline';
-  $('yoloOptions').hidden = $('mode').value !== 'yolo';
-};
+if ($('mode')) {
+  $('mode').onchange = () => {
+    if ($('baselineOptions')) $('baselineOptions').hidden = $('mode').value !== 'baseline';
+    if ($('yoloOptions')) $('yoloOptions').hidden = $('mode').value !== 'yolo';
+  };
+}
 
-$('file').onchange = async () => {
-  uploaded = '';
-  const file = $('file').files[0];
-  if (!file) return;
-  if (file.size > 300 * 1024 * 1024) {
-    error('Tệp video vượt giới hạn 300 MB. Chọn tệp nhỏ hơn 300 MB.');
-    return;
-  }
-  $('uploadState').textContent = 'Đang tải và kiểm tra video…';
-  $('start').disabled = true;
-  try {
-    const form = new FormData();
-    form.append('video', file);
-    const r = await api('/api/upload', form);
-    uploaded = r.file_id;
-    $('uploadState').textContent = 'Đã tải: ' + cleanUiText(file.name);
-    error();
-  } catch (e) {
-    error(e.message);
-    $('uploadState').textContent = 'Tải thất bại — chọn lại tệp MP4, AVI, MOV hoặc MKV';
-  } finally {
-    $('start').disabled = false;
-  }
-};
+if ($('file')) {
+  $('file').onchange = async () => {
+    uploaded = '';
+    const file = $('file').files[0];
+    if (!file) return;
+    if (file.size > 300 * 1024 * 1024) {
+      error('Tệp video vượt giới hạn 300 MB. Chọn tệp nhỏ hơn 300 MB.');
+      return;
+    }
+    setText('uploadState', 'Đang tải và kiểm tra video…');
+    if ($('start')) $('start').disabled = true;
+    try {
+      const form = new FormData();
+      form.append('video', file);
+      const r = await api('/api/upload', form);
+      uploaded = r.file_id;
+      setText('uploadState', 'Đã tải: ' + cleanUiText(file.name));
+      error();
+    } catch (e) {
+      error(e.message);
+      setText('uploadState', 'Tải thất bại — chọn lại tệp MP4, AVI, MOV hoặc MKV');
+    } finally {
+      if ($('start')) $('start').disabled = false;
+    }
+  };
+}
 
 const viewModeButtons = Array.from(document.querySelectorAll('.view-mode-btn'));
 function syncViewModeButtons(activeMode) {
@@ -481,15 +581,17 @@ viewModeButtons.forEach(btn => {
   });
 });
 
-$('sound').onchange = () => {
-  if ($('sound').checked) {
-    audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
-    audioContext.resume();
-  }
-};
+if ($('sound')) {
+  $('sound').onchange = () => {
+    if ($('sound').checked) {
+      audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+      audioContext.resume();
+    }
+  };
+}
 
 function beep() {
-  if (!$('sound').checked || !audioContext) return;
+  if (!$('sound') || !$('sound').checked || !audioContext) return;
   const oscillator = audioContext.createOscillator();
   const gain = audioContext.createGain();
   oscillator.connect(gain);
@@ -500,41 +602,11 @@ function beep() {
   oscillator.stop(audioContext.currentTime + 0.35);
 }
 
-$('settings').onsubmit = async event => {
-  event.preventDefault();
-  if (busy) return;
-  if ($('kind').value === 'file' && !uploaded) {
-    error('Chưa có tệp video. Chọn một tệp MP4, AVI, MOV hoặc MKV trước khi bắt đầu.');
-    return;
-  }
-  busy = true;
-  $('start').disabled = true;
-  error();
-  try {
-    await api('/api/start', {
-      kind: $('kind').value,
-      mode: $('mode').value,
-      file_id: uploaded,
-      camera_index: Number($('cameraIndex').value),
-      url: $('streamUrl').value,
-      min_area: Number($('minArea').value) / 100,
-      confidence: Number($('confidence').value),
-      confirm_seconds: Number($('confirm').value),
-      clear_seconds: Number($('clear').value),
-      sahi: Boolean($('sahi') && $('sahi').checked)
-    });
-  } catch (e) {
-    error(e.message);
-  } finally {
-    busy = false;
-    $('start').disabled = false;
-  }
-};
-
-$('stop').onclick = async () => {
+async function stopMonitoring() {
   if (busy) return;
   busy = true;
-  $('stop').disabled = true;
+  if ($('stop')) $('stop').disabled = true;
+  if ($('topRunToggle')) $('topRunToggle').disabled = true;
   try {
     await api('/api/stop', {});
     error();
@@ -542,9 +614,72 @@ $('stop').onclick = async () => {
     error(e.message);
   } finally {
     busy = false;
-    $('stop').disabled = false;
+    if ($('stop')) $('stop').disabled = false;
+    if ($('topRunToggle')) $('topRunToggle').disabled = false;
   }
-};
+}
+
+if ($('settings')) {
+  $('settings').onsubmit = async event => {
+    event.preventDefault();
+    if (busy) return;
+    if ($('kind').value === 'file' && !uploaded) {
+      error('Chưa có tệp video. Chọn một tệp MP4, AVI, MOV hoặc MKV trước khi bắt đầu.');
+      return;
+    }
+    busy = true;
+    if ($('start')) $('start').disabled = true;
+    if ($('topRunToggle')) $('topRunToggle').disabled = true;
+    error();
+    try {
+      await api('/api/start', {
+        kind: $('kind').value,
+        mode: $('mode').value,
+        file_id: uploaded,
+        camera_index: Number($('cameraIndex').value),
+        url: $('streamUrl').value,
+        min_area: Number($('minArea').value) / 100,
+        confidence: Number($('confidence').value),
+        confirm_seconds: Number($('confirm').value),
+        clear_seconds: Number($('clear').value),
+        sahi: Boolean($('sahi') && $('sahi').checked)
+      });
+      closeDrawers();
+    } catch (e) {
+      error(e.message);
+    } finally {
+      busy = false;
+      if ($('start')) $('start').disabled = false;
+      if ($('topRunToggle')) $('topRunToggle').disabled = false;
+    }
+  };
+}
+
+if ($('stop')) $('stop').onclick = stopMonitoring;
+
+if ($('topRunToggle')) {
+  $('topRunToggle').onclick = () => {
+    if (isRunning) {
+      stopMonitoring();
+      return;
+    }
+    if ($('kind') && $('kind').value === 'file' && !uploaded) {
+      openDrawer($('settingsDrawer'), $('openSettingsBtn'));
+      return;
+    }
+    if ($('settings')) $('settings').requestSubmit();
+  };
+}
+
+if ($('dismissLatestBtn')) {
+  $('dismissLatestBtn').onclick = () => {
+    const bar = $('latestEventBar');
+    if (bar && bar.dataset.eventId) {
+      dismissedEventId = Number(bar.dataset.eventId);
+      bar.hidden = true;
+    }
+  };
+}
 
 function text(tag, value, className) {
   const e = document.createElement(tag);
@@ -568,9 +703,15 @@ function updateLatestEventBar(events) {
   if (!bar) return;
   if (!events.length) {
     bar.hidden = true;
+    delete bar.dataset.eventId;
     return;
   }
   const ev = events[0];
+  bar.dataset.eventId = String(ev.id);
+  if (dismissedEventId === ev.id) {
+    bar.hidden = true;
+    return;
+  }
   bar.hidden = false;
 
   const thumb = $('latestEventThumb');
@@ -580,22 +721,26 @@ function updateLatestEventBar(events) {
     thumb.alt = `Ảnh minh chứng sự kiện số ${ev.id}`;
   }
 
-  $('latestEventTitle').textContent = `Sự kiện #${ev.id} · ${reviews[ev.review] || ev.review}`;
+  setText('latestEventTitle', `Sự kiện #${ev.id} · ${reviews[ev.review] || ev.review}`);
 
   const rMeta = riskConfig[ev.risk_level] || riskConfig.LOW;
   const riskEl = $('latestEventRisk');
-  riskEl.className = `risk-pill ${rMeta.cls}`;
-  riskEl.textContent = rMeta.label;
+  if (riskEl) {
+    riskEl.className = `risk-pill ${rMeta.cls}`;
+    riskEl.textContent = rMeta.label;
+  }
 
   const hasGeo = ev.lat != null && ev.lon != null;
   const geoPart = hasGeo
-    ? `Tọa độ mặt đất ${Number(ev.lat).toFixed(5)}, ${Number(ev.lon).toFixed(5)}`
+    ? `${Number(ev.lat).toFixed(5)}, ${Number(ev.lon).toFixed(5)}`
     : 'Chưa có tọa độ mặt đất';
-  $('latestEventMeta').textContent = `${cleanUiText(ev.source)} · ${viLabels(ev.labels)} · mốc ${Number(ev.media_seconds).toFixed(1)} giây · ${geoPart}`;
+  setText('latestEventMeta', `${viLabels(ev.labels)} · ${Number(ev.media_seconds).toFixed(1)} giây · ${geoPart}`);
 
   const focusBtn = $('latestFocusMapBtn');
-  focusBtn.hidden = !hasGeo;
-  focusBtn.onclick = () => focusMapPoint(ev.lat, ev.lon, `Sự kiện #${ev.id}`);
+  if (focusBtn) {
+    focusBtn.hidden = !hasGeo;
+    focusBtn.onclick = () => focusMapPoint(ev.lat, ev.lon, `Sự kiện #${ev.id}`);
+  }
 
   const inspectBtn = $('latestInspectBtn');
   if (inspectBtn) {
@@ -603,21 +748,33 @@ function updateLatestEventBar(events) {
     inspectBtn.onclick = () => dispatchUavInspect(ev.lat, ev.lon);
   }
 
-  $('latestConfirmBtn').onclick = () => submitQuickReview(ev.id, 'confirmed', ev.note || '');
-  $('latestFalseBtn').onclick = () => submitQuickReview(ev.id, 'false_alarm', ev.note || '');
+  if ($('latestConfirmBtn')) {
+    $('latestConfirmBtn').onclick = () => submitQuickReview(ev.id, 'confirmed', ev.note || '');
+  }
+  if ($('latestFalseBtn')) {
+    $('latestFalseBtn').onclick = () => submitQuickReview(ev.id, 'false_alarm', ev.note || '');
+  }
 }
 
 function renderEvents(events) {
   updateLatestEventBar(events);
 
-  const signature = JSON.stringify(events);
-  if (signature === eventSignature || $('events').contains(document.activeElement)) return;
-  eventSignature = signature;
-  $('events').replaceChildren();
-  $('empty').hidden = events.length > 0;
-  $('eventCount').textContent = events.length;
   const pendingCount = events.filter(e => e.review === 'new').length;
-  $('newCount').textContent = `${pendingCount} sự kiện chưa xác nhận`;
+  setText('eventCount', events.length);
+  setText('newCount', `${pendingCount} sự kiện chưa xác nhận`);
+  const badge = $('pendingBadge');
+  if (badge) {
+    badge.hidden = pendingCount <= 0;
+    badge.textContent = pendingCount > 99 ? '99+' : String(pendingCount);
+  }
+
+  const eventsHost = $('events');
+  if (!eventsHost) return;
+  const signature = JSON.stringify(events);
+  if (signature === eventSignature || eventsHost.contains(document.activeElement)) return;
+  eventSignature = signature;
+  eventsHost.replaceChildren();
+  if ($('empty')) $('empty').hidden = events.length > 0;
 
   events.forEach(event => {
     const card = text('article', '', 'event-card');
@@ -693,7 +850,7 @@ function renderEvents(events) {
     }
     body.append(actions);
     card.append(body);
-    $('events').append(card);
+    eventsHost.append(card);
   });
 }
 
@@ -704,63 +861,60 @@ async function refreshEvents() {
 async function poll() {
   try {
     const s = await api('/api/status');
-    $('state').textContent = labels[s.state] || cleanUiText(s.state);
-    $('state').style.color = s.state === 'ALERT'
-      ? 'var(--color-danger-solid)'
-      : s.state === 'ERROR'
-        ? 'var(--color-danger-text)'
-        : 'var(--color-accent-solid)';
+    isRunning = Boolean(s.running);
+
+    const topBtn = $('topRunToggle');
+    if (topBtn) {
+      topBtn.textContent = isRunning ? 'Dừng' : 'Bắt đầu';
+      topBtn.classList.toggle('is-running', isRunning);
+    }
+
+    const stateEl = $('state');
+    if (stateEl) {
+      stateEl.textContent = labels[s.state] || cleanUiText(s.state);
+      stateEl.style.color = s.state === 'ALERT'
+        ? 'var(--color-danger-solid)'
+        : s.state === 'ERROR'
+          ? 'var(--color-danger-text)'
+          : 'var(--color-accent-solid)';
+    }
 
     const risk = s.risk || { code: 'LOW', label: 'Cấp 1 · An toàn', detail: '' };
     const rMeta = riskConfig[risk.code] || riskConfig.LOW;
     const riskBadge = $('riskBadge');
-    riskBadge.className = `risk-pill ${rMeta.cls}`;
-    riskBadge.textContent = cleanUiText(risk.label || rMeta.label);
+    if (riskBadge) {
+      riskBadge.className = `risk-pill ${rMeta.cls}`;
+      riskBadge.textContent = cleanUiText(risk.label || rMeta.label);
+    }
 
-    $('stateHint').textContent = risk.code !== 'LOW' && risk.detail
-      ? cleanUiText(risk.detail)
-      : s.state === 'MONITORING'
-        ? 'Chưa đủ điều kiện tạo cảnh báo'
-        : s.state === 'SUSPECT'
-          ? 'Đang chờ đủ thời gian xác nhận'
-          : s.state === 'ALERT'
-            ? 'Cần người vận hành kiểm tra'
-            : 'Trạng thái nguồn và bộ xử lý';
-
-    $('fps').textContent = s.fps;
-    $('count').textContent = s.count;
-    $('score').textContent = s.mode === 'baseline'
-      ? `Diện tích vùng lớn nhất: ${(Number(s.score) * 100).toFixed(2)}%`
-      : `Điểm mô hình cao nhất: ${Number(s.score).toFixed(2)}`;
-
-    const detClean = cleanUiText(s.detector) || 'Sẵn sàng kết nối';
-    $('detectorLabel').textContent = detClean;
-    $('detectorSummary').textContent = detClean;
-    $('sourceLabel').textContent = cleanUiText(s.source);
+    setText('fps', s.fps);
+    setText('count', s.count);
+    setText('detectorSummary', cleanUiText(s.detector) || 'Sẵn sàng kết nối');
+    setText('sourceLabel', cleanUiText(s.source));
     syncViewModeButtons(s.view_mode);
+
     const thermalBadge = $('thermalBadge');
+    const thermalSep = $('thermalSep');
+    const showThermal = Boolean(s.thermal_active && s.max_temp_c != null);
     if (thermalBadge) {
-      if (s.thermal_active && s.max_temp_c != null) {
-        thermalBadge.hidden = false;
-        thermalBadge.textContent = `Đỉnh nhiệt: ${Math.round(Number(s.max_temp_c))}°C`;
-      } else {
-        thermalBadge.hidden = true;
-      }
+      thermalBadge.hidden = !showThermal;
+      if (showThermal) thermalBadge.textContent = `Đỉnh ${Math.round(Number(s.max_temp_c))}°C`;
+    }
+    if (thermalSep) {
+      thermalSep.hidden = !showThermal;
     }
 
     const mins = String(Math.floor(Number(s.media_seconds || 0) / 60)).padStart(2, '0');
     const secs = String(Math.floor(Number(s.media_seconds || 0) % 60)).padStart(2, '0');
-    $('mediaTime').textContent = `${mins}:${secs}`;
-    $('alarm').hidden = s.state !== 'ALERT';
+    setText('mediaTime', `${mins}:${secs}`);
+    if ($('alarm')) $('alarm').hidden = s.state !== 'ALERT';
 
     const liveEl = $('liveNote');
     if (liveEl) {
-      liveEl.classList.toggle('is-running', Boolean(s.running));
-      const span = liveEl.querySelector('span:last-child');
+      liveEl.classList.toggle('is-running', isRunning);
+      const span = liveEl.querySelector('.live-text');
       if (span) {
-        span.textContent = s.running
-          ? 'Đang nhận và phân tích khung hình'
-          : 'Nguồn không chạy · đang hiển thị ảnh cuối / ảnh chờ';
+        span.textContent = isRunning ? 'Đang giám sát' : (labels[s.state] || 'Chờ nguồn');
       }
     }
 
@@ -769,7 +923,7 @@ async function poll() {
     lastEvent = s.last_event_id;
 
     let tel = null;
-    if (!s.running) {
+    if (!isRunning) {
       try {
         tel = await api('/api/telemetry');
       } catch (_) {}
@@ -777,24 +931,26 @@ async function poll() {
 
     const activeUav = s.uav || (tel && tel.connected ? tel : null);
     if (activeUav && activeUav.lat != null && activeUav.lon != null) {
-      $('uavCoords').textContent = `${Number(activeUav.lat).toFixed(5)}, ${Number(activeUav.lon).toFixed(5)}`;
-      const originTxt = activeUav.simulated ? 'Quỹ đạo DEMO' : 'MAVLink';
-      $('uavFlight').textContent = `${originTxt} · Cao ${Number(activeUav.alt_rel || 0).toFixed(1)}m · Hướng ${Math.round(Number(activeUav.heading || 0))}° · Pin ${activeUav.battery ?? 100}%`;
-      if ($('uavMissionPill')) {
-        const im = s.inspect_mission;
-        if (im && im.active) {
-          const phase = im.mission_state === 'INSPECTING' ? 'Đang soi cận cảnh điểm cháy' : 'Đang bay tới điểm cháy';
-          $('uavMissionPill').textContent = `${phase} · cao ${Number(im.alt_m || 15).toFixed(0)} m`;
-        } else {
-          $('uavMissionPill').textContent = `Chế độ bay: ${cleanUiText(activeUav.mode || 'GUIDED')} · ${activeUav.simulated ? 'Mô phỏng' : 'Trực tuyến'}`;
-        }
+      setText('uavCoords', `${Number(activeUav.lat).toFixed(5)}, ${Number(activeUav.lon).toFixed(5)}`);
+      const originTxt = activeUav.simulated ? 'DEMO' : 'MAVLink';
+      const altTxt = `Cao ${Math.round(Number(activeUav.alt_rel || 0))}m`;
+      const batTxt = `Pin ${activeUav.battery ?? 100}%`;
+      setText('uavFlight', `${originTxt} · ${altTxt} · Hướng ${Math.round(Number(activeUav.heading || 0))}° · ${batTxt}`);
+
+      const im = s.inspect_mission;
+      if (im && im.active) {
+        const phase = im.mission_state === 'INSPECTING' ? 'Đang soi cận cảnh' : 'Đang bay tới điểm cháy';
+        setText('topTelemetry', `${altTxt} · ${phase}`);
+        setText('uavMissionPill', `${phase} · cao ${Number(im.alt_m || 15).toFixed(0)} m`);
+      } else {
+        setText('topTelemetry', `${altTxt} · ${batTxt}`);
+        setText('uavMissionPill', `${cleanUiText(activeUav.mode || 'GUIDED')} · ${activeUav.simulated ? 'Mô phỏng' : 'Trực tuyến'}`);
       }
     } else {
-      $('uavCoords').textContent = 'Chờ tín hiệu GPS';
-      $('uavFlight').textContent = 'Chưa có tín hiệu MAVLink';
-      if ($('uavMissionPill')) {
-        $('uavMissionPill').textContent = 'Chế độ bay: Tuần tra tự động';
-      }
+      setText('uavCoords', 'Chờ tín hiệu GPS');
+      setText('uavFlight', 'Chưa có tín hiệu MAVLink');
+      setText('topTelemetry', isRunning ? cleanUiText(s.source) : 'Chưa kết nối');
+      setText('uavMissionPill', 'Tuần tra tự động');
     }
 
     updateTacticalMap(s, tel);
