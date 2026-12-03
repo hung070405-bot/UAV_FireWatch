@@ -463,6 +463,18 @@ p {
   color: var(--color-text-primary);
 }
 
+.thermal-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background-color: #2A1912;
+  border: 1px solid #8C3B1E;
+  color: #FDBA74;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
 main:has(#alarm:not([hidden])) .video-wrap {
   border-color: var(--ember-500);
   box-shadow: 0 0 0 1px var(--ember-500);
@@ -549,6 +561,43 @@ main:has(#alarm:not([hidden])) .video-wrap {
   background-color: var(--color-action-solid);
   color: var(--color-action-text);
   border-color: var(--color-action-solid);
+}
+
+.map-btn-accent {
+  background-color: #3A1F12;
+  color: #FDBA74;
+  border-color: #C2531B;
+}
+
+.fw-popup-actions {
+  margin-block-start: 8px;
+}
+
+.fw-popup-inspect {
+  width: 100%;
+  min-height: 30px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid #EA580C;
+  background-color: #C2410C;
+  color: #FFF7ED;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fw-popup-inspect:hover {
+  background-color: #EA580C;
+}
+
+.fw-inspect-reticle {
+  display: block;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px dashed #FB923C;
+  background-color: rgba(249, 115, 22, 0.16);
+  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.55);
 }
 
 .map-canvas-wrap {

@@ -13,6 +13,7 @@ class Detection:
     score: float
     box: tuple
     track_id: int | None = None
+    temp_c: float | None = None
 
 
 _box_intersection = box_intersection
@@ -110,6 +111,62 @@ def _is_sky_region(frame, box):
     if y1 <= 6 and box_w >= w * 0.55 and box_h <= h * 0.35 and top_std < 15.0:
         return True
     return False
+
+
+def _is_structured_hard_surface(frame, box):
+    """Return True for artificial hard surfaces (helipad H markings, concrete, metal roofs) with crisp edges."""
+    h, w = frame.shape[:2]
+    x1, y1 = max(0, int(box[0])), max(0, int(box[1]))
+    x2, y2 = min(w, int(box[2])), min(h, int(box[3]))
+    if x2 - x1 < 12 or y2 - y1 < 12:
+        return False
+    roi = frame[y1:y2, x1:x2]
+    hsv = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)
+    gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+    edges = cv2.Canny(gray, 60, 150)
+    canny_density = float((edges > 0).mean())
+    if canny_density >= 0.065:
+        return True
+    sat, val = hsv[:, :, 1], hsv[:, :, 2]
+    white_paint_frac = float(((val >= 195) & (sat <= 32)).mean())
+    dark_concrete_frac = float(((val <= 120) & (sat <= 38)).mean())
+    if dark_concrete_frac >= 0.16 and white_paint_frac >= 0.035 and canny_density >= 0.028:
+        return True
+    return False
+
+
+def _is_skin_or_muted_warm(roi):
+    """Return True when ROI matches human skin / muted tan clothing rather than active emissive flame."""
+    if roi is None or roi.size == 0:
+        return False
+    hsv = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)
+    ycrcb = cv2.cvtColor(roi, cv2.COLOR_BGR2YCrCb)
+    sat, val = hsv[:, :, 1], hsv[:, :, 2]
+    cr, cb = ycrcb[:, :, 1], ycrcb[:, :, 2]
+    b16 = roi[:, :, 0].astype(np.int16)
+    r16 = roi[:, :, 2].astype(np.int16)
+    rb = r16 - b16
+
+    skin_mask = (
+        (cr >= 133)
+        & (cr <= 172)
+        & (cb >= 80)
+        & (cb <= 128)
+        & (sat >= 22)
+        & (sat <= 138)
+    )
+    skin_frac = float(skin_mask.mean())
+    if skin_frac < 0.28:
+        return False
+
+    p98_v = float(np.percentile(val, 98))
+    p98_sat = float(np.percentile(sat, 98))
+    p98_cr = float(np.percentile(cr, 98))
+    hot_warm_frac = float(((val >= 235) & (rb >= 95)).mean())
+    if p98_cr >= 164.0 or (p98_cr >= 158.0 and p98_v >= 205.0 and hot_warm_frac >= 0.01) or p98_sat >= 145.0 or hot_warm_frac >= 0.015:
+        return False
+    vivid_fire_frac = float(((r16 >= 210) & (sat >= 130) & (rb >= 85)).mean())
+    return vivid_fire_frac < 0.02
 
 
 def _dedup_smoke_boxes(smokes, gap=24):
@@ -389,6 +446,7 @@ class ColorDetector:
         )
         mask = cv2.dilate(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
 
+        rb = r16 - b16
         contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         raw_fire = []
         eff_min_area = min(self.min_area, 0.0005)
@@ -404,14 +462,18 @@ class ColorDetector:
             roi_cr_diff = diff_cr[y:y+bh, x:x+bw][roi_mask]
             roi_cr = cr[y:y+bh, x:x+bw][roi_mask]
             roi_val = val[y:y+bh, x:x+bw][roi_mask]
+            roi_sat = sat[y:y+bh, x:x+bw][roi_mask]
             roi_r = r[y:y+bh, x:x+bw][roi_mask]
             roi_rg = rg[y:y+bh, x:x+bw][roi_mask]
             roi_gb = gb[y:y+bh, x:x+bw][roi_mask]
+            roi_rb = rb[y:y+bh, x:x+bw][roi_mask]
 
             peak_cr_diff = float(np.percentile(roi_cr_diff, 90))
             peak_cr = float(np.percentile(roi_cr, 90))
             peak_val = float(np.percentile(roi_val, 90))
+            peak_sat98 = float(np.percentile(roi_sat, 98))
             peak_r = float(np.percentile(roi_r, 90))
+            peak_rb95 = float(np.percentile(roi_rb, 95))
             med_rg = float(np.median(roi_rg))
             med_gb = float(np.median(roi_gb))
 
@@ -425,6 +487,10 @@ class ColorDetector:
             if peak_cr_diff < 4.5 and peak_val < 225:
                 continue
             if ratio < self.min_area and peak_cr_diff < 5.8:
+                continue
+            if peak_cr < 156.0 and peak_rb95 < 72.0 and peak_sat98 < 125.0:
+                continue
+            if _is_skin_or_muted_warm(work[y:y+bh, x:x+bw]):
                 continue
             conf_cr = np.clip((peak_cr - 138.0) / 35.0, 0.45, 1.0)
             conf_diff = np.clip(peak_cr_diff / 22.0, 0.45, 1.0)
@@ -780,16 +846,27 @@ class YoloDetector:
 
     @staticmethod
     def _has_incandescent_core(frame, box):
-        """Return True when the crop holds bright white-yellow flame core pixels."""
+        """Return True when the crop holds genuine warm-hot incandescent flame pixels (rejects cold white clothing/walls)."""
         h, w = frame.shape[:2]
         x1, y1 = max(0, int(box[0])), max(0, int(box[1]))
         x2, y2 = min(w, int(box[2])), min(h, int(box[3]))
         if x2 <= x1 or y2 <= y1:
             return False
         roi = frame[y1:y2, x1:x2]
-        p98_r = float(np.percentile(roi[:, :, 2], 98))
-        p98_g = float(np.percentile(roi[:, :, 1], 98))
-        return p98_r >= 235 and p98_g >= 185
+        b16 = roi[:, :, 0].astype(np.int16)
+        g16 = roi[:, :, 1].astype(np.int16)
+        r16 = roi[:, :, 2].astype(np.int16)
+        rb = r16 - b16
+        warm_core_frac = float(((r16 >= 235) & (g16 >= 180) & (rb >= 48)).mean())
+        if warm_core_frac >= 0.015:
+            return True
+        white_core_frac = float(((r16 >= 242) & (g16 >= 230) & (b16 >= 200)).mean())
+        if white_core_frac >= 0.015:
+            cr = cv2.cvtColor(roi, cv2.COLOR_BGR2YCrCb)[:, :, 1]
+            rg = r16 - g16
+            rim_frac = float(((cr >= 156) & (rg >= 45) & (rb >= 75)).mean())
+            return rim_frac >= 0.04
+        return False
 
     @staticmethod
     def _ring_background_chrominance(frame, x1, y1, x2, y2, pad=24):
@@ -807,24 +884,36 @@ class YoloDetector:
 
     @classmethod
     def _is_emissive_fire_roi(cls, frame, box):
-        """Verify a YOLO fire box has genuine emissive flame chrominance and contrast (rejects muted vehicles/roofs)."""
+        """Verify a YOLO fire box has genuine emissive flame chrominance and contrast (rejects muted vehicles/roofs/skin)."""
         h, w = frame.shape[:2]
         x1, y1 = max(0, int(box[0])), max(0, int(box[1]))
         x2, y2 = min(w, int(box[2])), min(h, int(box[3]))
         if x2 <= x1 or y2 <= y1:
             return False
         roi = frame[y1:y2, x1:x2]
+        if _is_skin_or_muted_warm(roi):
+            return False
         cr = cv2.cvtColor(roi, cv2.COLOR_BGR2YCrCb)[:, :, 1].astype(np.float32)
+        sat = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)[:, :, 1].astype(np.float32)
         rg = roi[:, :, 2].astype(np.float32) - roi[:, :, 1].astype(np.float32)
+        rb = roi[:, :, 2].astype(np.float32) - roi[:, :, 0].astype(np.float32)
         p98_cr = float(np.percentile(cr, 98))
         p98_rg = float(np.percentile(rg, 98))
-        if p98_cr < 150.0 or p98_rg < 43.0:
+        p98_rb = float(np.percentile(rb, 98))
+        p98_sat = float(np.percentile(sat, 98))
+        if p98_cr < 150.0 or p98_rg < 43.0 or p98_rb < 72.0:
             return False
         red_frac = float(((cr >= 152.0) & (rg >= 45.0)).mean())
         # Reject tiny isolated specular glints (e.g. car headlight/windshield reflection) inside a muted gray/brown box
         if red_frac < 0.015 and float(np.median(cr)) < 135.0:
             return False
-        if p98_cr >= 164.0 and p98_rg >= 66.0 and red_frac >= 0.05:
+        if p98_sat < 130.0:
+            if p98_cr < 162.0:
+                return False
+            bg_cr, _ = cls._ring_background_chrominance(frame, x1, y1, x2, y2)
+            if (p98_cr - bg_cr) < 22.0:
+                return False
+        if p98_cr >= 164.0 and p98_rg >= 66.0 and p98_rb >= 85.0 and red_frac >= 0.05:
             return True
         bg_cr, bg_rg = cls._ring_background_chrominance(frame, x1, y1, x2, y2)
         return (p98_cr - bg_cr) >= 15.0 and (p98_rg - bg_rg) >= 29.0 and red_frac >= 0.02
@@ -832,22 +921,28 @@ class YoloDetector:
     @classmethod
     def _is_strong_isolated_flame(cls, frame, box):
         """Return True for a small isolated spot fire with incandescent core or strong local flame contrast."""
-        if cls._has_incandescent_core(frame, box):
-            return True
         h, w = frame.shape[:2]
         x1, y1 = max(0, int(box[0])), max(0, int(box[1]))
         x2, y2 = min(w, int(box[2])), min(h, int(box[3]))
         if x2 <= x1 or y2 <= y1:
             return False
         roi = frame[y1:y2, x1:x2]
+        if _is_skin_or_muted_warm(roi):
+            return False
+        if cls._has_incandescent_core(frame, box):
+            return True
         p98_r = float(np.percentile(roi[:, :, 2], 98))
         if p98_r < 215.0:
             return False
         cr = cv2.cvtColor(roi, cv2.COLOR_BGR2YCrCb)[:, :, 1].astype(np.float32)
+        sat = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)[:, :, 1].astype(np.float32)
         rg = roi[:, :, 2].astype(np.float32) - roi[:, :, 1].astype(np.float32)
+        rb = roi[:, :, 2].astype(np.float32) - roi[:, :, 0].astype(np.float32)
         p98_cr = float(np.percentile(cr, 98))
         p98_rg = float(np.percentile(rg, 98))
-        if p98_cr < 160.0 or p98_rg < 50.0:
+        p98_rb = float(np.percentile(rb, 98))
+        p98_sat = float(np.percentile(sat, 98))
+        if p98_cr < 160.0 or p98_rg < 50.0 or p98_rb < 85.0 or p98_sat < 125.0:
             return False
         red_frac = float(((cr >= 152.0) & (rg >= 45.0)).mean())
         if red_frac < 0.04:
@@ -864,6 +959,8 @@ class YoloDetector:
             box = (x1 + ox, y1 + oy, x2 + ox, y2 + oy)
             if label == "smoke":
                 if score >= smoke_floor and not _is_sky_region(frame, box):
+                    if score < 0.55 and _is_structured_hard_surface(frame, box):
+                        continue
                     smokes.append(Detection("smoke", score, box))
             elif score >= fire_floor and self._is_emissive_fire_roi(frame, box):
                 fires.append(Detection("fire", score, box))
@@ -910,7 +1007,7 @@ class YoloDetector:
         """Run YOLO inference (plus optional SAHI overlapping tiles for high-altitude UAV footage)."""
         fire_floor = min(self.confidence, 0.24)
         smoke_floor = min(self.confidence, 0.28)
-        smoke_rescue_floor = min(smoke_floor, 0.16)
+        smoke_rescue_floor = min(smoke_floor, 0.22)
         raw_floor = min(fire_floor, smoke_rescue_floor)
         raw = self._run_backend(frame, conf_thresh=raw_floor)
         fires, smokes = self._filter_raw_preds(frame, raw, fire_floor, smoke_rescue_floor)
@@ -968,10 +1065,10 @@ class YoloDetector:
             fx1, fy1, fx2, fy2 = fdet.box
             fw = max(10.0, float(fx2 - fx1))
             fh = max(10.0, float(fy2 - fy1))
-            px1 = max(0, int(fx1 - fw * 1.15))
+            px1 = max(0, int(fx1 - fw * 0.55))
             py1 = max(0, int(fy1 - fh * 2.8))
-            px2 = min(w, int(fx2 + fw * 1.15))
-            py2 = min(h, int(fy2 + fh * 0.35))
+            px2 = min(w, int(fx2 + fw * 0.55))
+            py2 = min(h, int(fy2 + fh * 0.15))
             if px2 > px1 and py2 > py1:
                 zones.append((px1, py1, px2, py2))
                 ux1 = min(ux1, px1)
@@ -1039,7 +1136,20 @@ class YoloDetector:
             if sbw < 12 or sbh < 14:
                 continue
             box = (ux1 + sx, uy1 + sy, ux1 + sx + sbw, uy1 + sy + sbh)
-            if _is_sky_region(frame, box):
+            if _is_sky_region(frame, box) or _is_structured_hard_surface(frame, box):
+                continue
+            bcx = (box[0] + box[2]) * 0.5
+            b_bot = box[3]
+            anchored = any(
+                (fdet.box[0] - max(10.0, fdet.box[2] - fdet.box[0]) * 0.45)
+                <= bcx
+                <= (fdet.box[2] + max(10.0, fdet.box[2] - fdet.box[0]) * 0.45)
+                and (fdet.box[1] - max(10.0, fdet.box[3] - fdet.box[1]) * 0.35)
+                <= b_bot
+                <= (fdet.box[3] + max(10.0, fdet.box[3] - fdet.box[1]) * 0.25)
+                for fdet in final_fires
+            ) or any(_box_iou(box, sd.box) >= 0.08 for sd in smokes)
+            if not anchored:
                 continue
             conf = float(np.clip(0.38 + 0.30 * (ratio / 0.12), 0.36, 0.72))
             extra.append(Detection("smoke", conf, box))

@@ -20,6 +20,15 @@ class BridgeState:
         self.frame_seq = 0
         self.has_live_video = False
 
+        self.thermal_cond = threading.Condition()
+        self.thermal_jpeg = self._placeholder_jpeg("Waiting for Gazebo thermal sensor...")
+        self.thermal_raw_png = self._empty_thermal_png()
+        self.thermal_seq = 0
+        self.has_live_thermal = False
+        self.min_temp_c = 25.0
+        self.max_temp_c = 25.0
+        self.thermal_updated_at = 0.0
+
         self.tel_lock = threading.Lock()
         self.telemetry = {
             "connected": False,
@@ -36,12 +45,35 @@ class BridgeState:
             "updated_at": 0.0,
         }
 
+        self.cmd_lock = threading.Lock()
+        self.mission_cmd = {
+            "seq": 0,
+            "action": "patrol",
+            "target_lat": None,
+            "target_lon": None,
+            "standoff_lat": None,
+            "standoff_lon": None,
+            "alt_m": 15.0,
+            "yaw_deg": 0.0,
+            "gimbal_pitch_deg": 54.0,
+            "dwell_s": 18.0,
+            "updated_at": 0.0,
+        }
+        self.mission_state = "PATROL"
+        self.inspect_target = None
+
     @staticmethod
     def _placeholder_jpeg(msg):
         img = np.full((360, 640, 3), (22, 28, 24), dtype=np.uint8)
         cv2.putText(img, "FireWatch UAV 3D Bridge", (165, 160), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (235, 240, 232), 2, cv2.LINE_AA)
         cv2.putText(img, msg, (90, 205), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (140, 195, 160), 1, cv2.LINE_AA)
         ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 80])
+        return buf.tobytes() if ok else b""
+
+    @staticmethod
+    def _empty_thermal_png():
+        arr = np.full((183, 320), 3, dtype=np.uint8)
+        ok, buf = cv2.imencode(".png", arr)
         return buf.tobytes() if ok else b""
 
     def set_frame(self, jpg_bytes):
@@ -51,13 +83,114 @@ class BridgeState:
             self.has_live_video = True
             self.frame_cond.notify_all()
 
+    def set_thermal_frame(self, temp_c: np.ndarray):
+        min_c = float(np.percentile(temp_c, 1.0))
+        max_c = float(np.percentile(temp_c, 99.8))
+        raw_u8 = np.clip((temp_c - 20.0) / 400.0 * 255.0, 0.0, 255.0).astype(np.uint8)
+        ok_png, png_buf = cv2.imencode(".png", raw_u8)
+        span = max(60.0, max_c - 15.0)
+        disp_u8 = np.clip((temp_c - 20.0) / span * 255.0, 0.0, 255.0).astype(np.uint8)
+        color = cv2.applyColorMap(disp_u8, cv2.COLORMAP_INFERNO)
+        ok_jpg, jpg_buf = cv2.imencode(".jpg", color, [cv2.IMWRITE_JPEG_QUALITY, 84])
+        with self.thermal_cond:
+            if ok_png:
+                self.thermal_raw_png = png_buf.tobytes()
+            if ok_jpg:
+                self.thermal_jpeg = jpg_buf.tobytes()
+            self.min_temp_c = round(min_c, 1)
+            self.max_temp_c = round(max_c, 1)
+            self.thermal_seq += 1
+            self.has_live_thermal = True
+            self.thermal_updated_at = time.time()
+            self.thermal_cond.notify_all()
+
     def get_telemetry(self):
         with self.tel_lock:
             out = dict(self.telemetry)
             out["live_video"] = self.has_live_video
             if out["updated_at"] > 0 and (time.time() - out["updated_at"]) > 5.0:
                 out["connected"] = False
-            return out
+        with self.thermal_cond:
+            live_th = self.has_live_thermal and (time.time() - self.thermal_updated_at) <= 5.0
+            out["live_thermal"] = live_th
+            out["min_temp_c"] = self.min_temp_c
+            out["max_temp_c"] = self.max_temp_c
+        with self.cmd_lock:
+            out["mission_state"] = self.mission_state
+            out["inspect_target"] = dict(self.inspect_target) if isinstance(self.inspect_target, dict) else None
+        return out
+
+    def get_command(self):
+        with self.cmd_lock:
+            return dict(self.mission_cmd)
+
+    def set_inspect_command(self, data: dict):
+        tlat = float(data["target_lat"])
+        tlon = float(data["target_lon"])
+        slat = float(data["standoff_lat"])
+        slon = float(data["standoff_lon"])
+        alt_m = float(data.get("alt_m", 15.0))
+        yaw_deg = float(data.get("yaw_deg", 0.0))
+        gp_deg = float(data.get("gimbal_pitch_deg", 54.0))
+        dwell_s = max(5.0, min(60.0, float(data.get("dwell_s", 18.0))))
+        with self.cmd_lock:
+            seq = int(self.mission_cmd["seq"]) + 1
+            self.mission_cmd = {
+                "seq": seq,
+                "action": "inspect",
+                "target_lat": round(tlat, 6),
+                "target_lon": round(tlon, 6),
+                "standoff_lat": round(slat, 6),
+                "standoff_lon": round(slon, 6),
+                "alt_m": round(alt_m, 1),
+                "yaw_deg": round(yaw_deg, 1),
+                "gimbal_pitch_deg": round(gp_deg, 1),
+                "dwell_s": round(dwell_s, 1),
+                "updated_at": time.time(),
+            }
+            self.mission_state = "ENROUTE"
+            self.inspect_target = {
+                "lat": round(tlat, 6),
+                "lon": round(tlon, 6),
+                "standoff_lat": round(slat, 6),
+                "standoff_lon": round(slon, 6),
+                "alt_m": round(alt_m, 1),
+            }
+            return dict(self.mission_cmd)
+
+    def set_resume_command(self):
+        with self.cmd_lock:
+            seq = int(self.mission_cmd["seq"]) + 1
+            self.mission_cmd = {
+                "seq": seq,
+                "action": "patrol",
+                "target_lat": None,
+                "target_lon": None,
+                "standoff_lat": None,
+                "standoff_lon": None,
+                "alt_m": 22.0,
+                "yaw_deg": 0.0,
+                "gimbal_pitch_deg": 50.0,
+                "dwell_s": 0.0,
+                "updated_at": time.time(),
+            }
+            self.mission_state = "PATROL"
+            self.inspect_target = None
+            return dict(self.mission_cmd)
+
+    def set_mission_state(self, state_str: str, gimbal_pitch=None, target=None):
+        norm = str(state_str or "PATROL").strip().upper()
+        if norm not in {"PATROL", "ENROUTE", "INSPECTING"}:
+            norm = "PATROL"
+        with self.cmd_lock:
+            self.mission_state = norm
+            if norm == "PATROL":
+                self.inspect_target = None
+            elif isinstance(target, dict) and target.get("lat") is not None and target.get("lon") is not None:
+                self.inspect_target = dict(target)
+        if gimbal_pitch is not None:
+            with self.tel_lock:
+                self.telemetry["gimbal_pitch"] = round(-abs(float(gimbal_pitch)), 1)
 
     def enable_gazebo_stream_loop(self):
         """Periodically poke Gazebo GstCameraPlugin enable_streaming & pitch gimbal down."""
@@ -181,6 +314,41 @@ class BridgeState:
             except Exception:
                 self.stop_event.wait(1.5)
 
+    def thermal_gz_loop(self):
+        """Subscribe to Gazebo Harmonic thermal_camera topic (/firewatch/thermal/image)."""
+        try:
+            from gz.msgs10.image_pb2 import Image, PixelFormatType
+            from gz.transport13 import Node
+        except ImportError:
+            return
+
+        node = Node()
+        topic = "/firewatch/thermal/image"
+
+        def on_thermal(msg: Image):
+            h, w = int(msg.height), int(msg.width)
+            if h <= 0 or w <= 0 or not msg.data:
+                return
+            try:
+                if msg.pixel_format_type == PixelFormatType.L_INT16 and len(msg.data) >= h * w * 2:
+                    arr = np.frombuffer(msg.data[: h * w * 2], dtype=np.uint16).reshape((h, w))
+                    temp_c = arr.astype(np.float32) * 0.01 - 273.15
+                elif len(msg.data) >= h * w:
+                    arr = np.frombuffer(msg.data[: h * w], dtype=np.uint8).reshape((h, w))
+                    temp_c = (280.0 + arr.astype(np.float32) * (420.0 / 255.0)) - 273.15
+                else:
+                    return
+                self.set_thermal_frame(temp_c)
+            except Exception:
+                pass
+
+        while not self.stop_event.is_set():
+            if node.subscribe(Image, topic, on_thermal):
+                break
+            self.stop_event.wait(1.0)
+        while not self.stop_event.is_set():
+            self.stop_event.wait(0.5)
+
 
 def make_handler(state: BridgeState):
     class Handler(BaseHTTPRequestHandler):
@@ -188,6 +356,16 @@ def make_handler(state: BridgeState):
             return
 
         def do_GET(self):
+            if self.path.startswith("/command"):
+                payload = json.dumps(state.get_command()).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+                return
+
             if self.path.startswith("/telemetry"):
                 payload = json.dumps(state.get_telemetry()).encode("utf-8")
                 self.send_response(200)
@@ -207,6 +385,48 @@ def make_handler(state: BridgeState):
                 self.send_header("Content-Length", str(len(jpg)))
                 self.end_headers()
                 self.wfile.write(jpg)
+                return
+
+            if self.path.startswith("/thermal_raw.png"):
+                with state.thermal_cond:
+                    png = state.thermal_raw_png
+                    live = state.has_live_thermal and (time.time() - state.thermal_updated_at) <= 5.0
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Temp-Min-C", "20.0")
+                self.send_header("X-Temp-Max-C", "420.0")
+                self.send_header("X-Thermal-Live", "1" if live else "0")
+                self.send_header("Content-Length", str(len(png)))
+                self.end_headers()
+                self.wfile.write(png)
+                return
+
+            if self.path.startswith("/thermal.mjpg"):
+                self.send_response(200)
+                self.send_header("Age", "0")
+                self.send_header("Cache-Control", "no-cache, private")
+                self.send_header("Pragma", "no-cache")
+                self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
+                self.end_headers()
+                last_seq = -1
+                try:
+                    while not state.stop_event.is_set():
+                        with state.thermal_cond:
+                            if state.thermal_seq == last_seq:
+                                state.thermal_cond.wait(timeout=0.5)
+                            jpg = state.thermal_jpeg
+                            last_seq = state.thermal_seq
+                        self.wfile.write(
+                            b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
+                            + str(len(jpg)).encode("ascii")
+                            + b"\r\n\r\n"
+                            + jpg
+                            + b"\r\n"
+                        )
+                        self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
                 return
 
             if self.path.startswith("/uav.mjpg") or self.path == "/":
@@ -238,6 +458,57 @@ def make_handler(state: BridgeState):
 
             self.send_error(404)
 
+        def _send_json(self, code: int, obj: dict):
+            payload = json.dumps(obj).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def do_POST(self):
+            try:
+                clen = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                clen = 0
+            if clen < 0 or clen > 16384:
+                self._send_json(400, {"error": "Payload too large"})
+                return
+            raw = self.rfile.read(clen) if clen > 0 else b"{}"
+            try:
+                data = json.loads(raw.decode("utf-8")) if raw.strip() else {}
+            except Exception:
+                self._send_json(400, {"error": "Invalid JSON"})
+                return
+            if not isinstance(data, dict):
+                self._send_json(400, {"error": "JSON object required"})
+                return
+
+            if self.path.startswith("/command/inspect"):
+                try:
+                    cmd = state.set_inspect_command(data)
+                    self._send_json(200, {"ok": True, "command": cmd})
+                except (KeyError, TypeError, ValueError) as exc:
+                    self._send_json(400, {"error": str(exc)})
+                return
+
+            if self.path.startswith("/command/resume"):
+                cmd = state.set_resume_command()
+                self._send_json(200, {"ok": True, "command": cmd})
+                return
+
+            if self.path.startswith("/command/state"):
+                state.set_mission_state(
+                    data.get("mission_state", "PATROL"),
+                    gimbal_pitch=data.get("gimbal_pitch"),
+                    target=data.get("target"),
+                )
+                self._send_json(200, {"ok": True})
+                return
+
+            self.send_error(404)
+
     return Handler
 
 
@@ -251,7 +522,7 @@ def main():
     args = parser.parse_args()
 
     state = BridgeState(world_name=args.world, udp_port=args.udp_port, mavlink_url=args.mavlink)
-    for fn in (state.enable_gazebo_stream_loop, state.gst_reader_loop, state.mavlink_loop):
+    for fn in (state.enable_gazebo_stream_loop, state.gst_reader_loop, state.thermal_gz_loop, state.mavlink_loop):
         threading.Thread(target=fn, daemon=True).start()
 
     server = ThreadingHTTPServer((args.host, args.port), make_handler(state))

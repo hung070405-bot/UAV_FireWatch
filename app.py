@@ -73,10 +73,41 @@ def create_app(data_root=None):
     def map_data():
         return jsonify(engine.map_snapshot())
 
+    @app.post('/api/view-mode')
+    def view_mode():
+        data = request.get_json(silent=True) or {}
+        if not isinstance(data, dict):
+            raise ValueError('Chế độ hiển thị không hợp lệ.')
+        mode = engine.set_view_mode(data.get('view_mode'))
+        return jsonify(ok=True, view_mode=mode)
+
     @app.post('/api/map/clear-pins')
     def clear_map_pins():
         engine.clear_fire_pins()
         return jsonify(ok=True)
+
+    @app.post('/api/uav/inspect')
+    def uav_inspect():
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            raise ValueError('Dữ liệu điều phối UAV không hợp lệ.')
+        if 'lat' not in data or 'lon' not in data:
+            raise ValueError('Thiếu tọa độ mục tiêu lat và lon.')
+        alt_m = number(data, 'alt_m', 15.0, 12.0, 35.0)
+        standoff_m = number(data, 'standoff_m', 11.0, 5.0, 30.0)
+        dwell_s = number(data, 'dwell_s', 18.0, 5.0, 60.0)
+        mission = engine.request_inspect(
+            data['lat'],
+            data['lon'],
+            alt_m=alt_m,
+            standoff_m=standoff_m,
+            dwell_s=dwell_s,
+        )
+        return jsonify(ok=True, mission=mission)
+
+    @app.post('/api/uav/resume')
+    def uav_resume():
+        return jsonify(engine.resume_patrol())
 
     @app.get('/api/frame')
     def frame():
@@ -137,7 +168,9 @@ def create_app(data_root=None):
                       min_area=number(data,'min_area',.003,.0001,.5),
                       confirm_seconds=number(data,'confirm_seconds',1.5,.2,15),
                       clear_seconds=number(data,'clear_seconds',3,.2,30),
-                      sahi=bool(data.get('sahi', False)))
+                      sahi=bool(data.get('sahi', False)),
+                      view_mode=str(data.get('view_mode', 'rgb')),
+                      thermal_fusion=bool(data.get('thermal_fusion', True)))
         if kind == 'demo':
             config.update(source='', label='Cảnh tổng hợp • DEMO')
         elif kind == 'file':

@@ -86,6 +86,9 @@ let fovLayer = null;
 let trailLayer = null;
 let pinLayerGroup = null;
 let targetLayerGroup = null;
+let inspectLineLayer = null;
+let inspectTargetMarker = null;
+let mapPopupOpen = false;
 let lastPanLatLng = null;
 
 function buildUavDivIcon(headingDeg) {
@@ -117,11 +120,27 @@ function pinPopupHtml(pin, isLive) {
   const rMeta = riskConfig[pin.risk_level] || riskConfig.MEDIUM;
   const distText = pin.distance_m != null ? `${Number(pin.distance_m).toFixed(1)} m` : 'Không xác định';
   const hitsPart = isLive ? 'Đang quét trực tiếp' : `Số lần ghi nhận: ${pin.hits || 1}`;
+  const latNum = Number(pin.lat).toFixed(6);
+  const lonNum = Number(pin.lon).toFixed(6);
   return `<div><strong>${title}</strong><br>`
     + `Phân cấp: ${rMeta.label}<br>`
     + `Tọa độ: ${Number(pin.lat).toFixed(5)}, ${Number(pin.lon).toFixed(5)}<br>`
     + `Khoảng cách UAV: ${distText}<br>`
-    + `Độ tin cậy: ${Math.round(Number(pin.score || 0) * 100)}% · ${hitsPart}</div>`;
+    + `Độ tin cậy: ${Math.round(Number(pin.score || 0) * 100)}% · ${hitsPart}`
+    + `<div class="fw-popup-actions"><button type="button" class="fw-popup-inspect" data-lat="${latNum}" data-lon="${lonNum}">Điều UAV tới kiểm tra</button></div></div>`;
+}
+
+async function dispatchUavInspect(lat, lon) {
+  error();
+  try {
+    const res = await api('/api/uav/inspect', { lat: Number(lat), lon: Number(lon), alt_m: 15.0 });
+    if (tacticalMap) tacticalMap.closePopup();
+    if (res && res.mission) {
+      $('fireGeoReadout').textContent = `Đã lệnh UAV tới kiểm tra điểm ${Number(res.mission.target_lat).toFixed(5)}, ${Number(res.mission.target_lon).toFixed(5)} · cao ${Number(res.mission.alt_m).toFixed(0)} m`;
+    }
+  } catch (e) {
+    error(e.message);
+  }
 }
 
 function initTacticalMap() {
@@ -205,6 +224,26 @@ function initTacticalMap() {
   pinLayerGroup = window.L.layerGroup().addTo(tacticalMap);
   targetLayerGroup = window.L.layerGroup().addTo(tacticalMap);
 
+  inspectLineLayer = window.L.polyline([], {
+    color: '#F97316',
+    weight: 2.2,
+    opacity: 0.9,
+    dashArray: '5 5'
+  }).addTo(tacticalMap);
+
+  tacticalMap.on('popupopen', e => {
+    mapPopupOpen = true;
+    const root = e && e.popup ? e.popup.getElement() : null;
+    if (!root) return;
+    const btn = root.querySelector('.fw-popup-inspect');
+    if (btn) {
+      btn.onclick = () => dispatchUavInspect(btn.dataset.lat, btn.dataset.lon);
+    }
+  });
+  tacticalMap.on('popupclose', () => {
+    mapPopupOpen = false;
+  });
+
   tacticalMap.on('dragstart', () => {
     setFollowUav(false);
   });
@@ -274,25 +313,59 @@ function updateTacticalMap(status, fallbackTel) {
     lastPanLatLng = null;
   }
 
-  pinLayerGroup.clearLayers();
-  pins.forEach(pin => {
-    const m = window.L.marker([pin.lat, pin.lon], {
-      icon: buildBeaconIcon(pin.label, false),
-      zIndexOffset: 250
+  const mission = status.inspect_mission;
+  const isInspecting = Boolean(mission && mission.active && mission.target_lat != null && mission.target_lon != null);
+  if ($('mapResumePatrol')) {
+    $('mapResumePatrol').hidden = !isInspecting;
+  }
+  if (inspectLineLayer) {
+    if (isInspecting && uav && uav.lat != null && uav.lon != null) {
+      inspectLineLayer.setLatLngs([
+        [Number(uav.lat), Number(uav.lon)],
+        [Number(mission.target_lat), Number(mission.target_lon)]
+      ]);
+    } else {
+      inspectLineLayer.setLatLngs([]);
+    }
+  }
+  if (isInspecting) {
+    const rIcon = window.L.divIcon({
+      className: 'fw-icon-wrap',
+      iconSize: [28, 28],
+      iconAnchor: [14, 14],
+      html: '<span class="fw-inspect-reticle"></span>'
     });
-    m.bindPopup(pinPopupHtml(pin, false));
-    pinLayerGroup.addLayer(m);
-  });
+    if (!inspectTargetMarker) {
+      inspectTargetMarker = window.L.marker([mission.target_lat, mission.target_lon], { icon: rIcon, zIndexOffset: 450 }).addTo(tacticalMap);
+    } else {
+      inspectTargetMarker.setLatLng([mission.target_lat, mission.target_lon]);
+    }
+  } else if (inspectTargetMarker) {
+    tacticalMap.removeLayer(inspectTargetMarker);
+    inspectTargetMarker = null;
+  }
 
-  targetLayerGroup.clearLayers();
-  targets.forEach(t => {
-    const m = window.L.marker([t.lat, t.lon], {
-      icon: buildBeaconIcon(t.label, true),
-      zIndexOffset: 400
+  if (!mapPopupOpen) {
+    pinLayerGroup.clearLayers();
+    pins.forEach(pin => {
+      const m = window.L.marker([pin.lat, pin.lon], {
+        icon: buildBeaconIcon(pin.label, false),
+        zIndexOffset: 250
+      });
+      m.bindPopup(pinPopupHtml(pin, false));
+      pinLayerGroup.addLayer(m);
     });
-    m.bindPopup(pinPopupHtml({ ...t, risk_level: status.risk ? status.risk.code : 'MEDIUM' }, true));
-    targetLayerGroup.addLayer(m);
-  });
+
+    targetLayerGroup.clearLayers();
+    targets.forEach(t => {
+      const m = window.L.marker([t.lat, t.lon], {
+        icon: buildBeaconIcon(t.label, true),
+        zIndexOffset: 400
+      });
+      m.bindPopup(pinPopupHtml({ ...t, risk_level: status.risk ? status.risk.code : 'MEDIUM' }, true));
+      targetLayerGroup.addLayer(m);
+    });
+  }
 
   const leadTarget = targets.find(t => t.label === 'fire') || targets[0] || pins[pins.length - 1];
   if (leadTarget) {
@@ -340,6 +413,17 @@ if ($('mapClearPins')) {
   };
 }
 
+if ($('mapResumePatrol')) {
+  $('mapResumePatrol').onclick = async () => {
+    try {
+      await api('/api/uav/resume', {});
+      $('fireGeoReadout').textContent = 'UAV đang quay lại tuyến tuần tra tự động';
+    } catch (e) {
+      error(e.message);
+    }
+  };
+}
+
 /* Điều khiển biểu mẫu & âm thanh */
 $('kind').onchange = () => {
   ['file', 'camera', 'stream'].forEach(k => {
@@ -376,6 +460,26 @@ $('file').onchange = async () => {
     $('start').disabled = false;
   }
 };
+
+const viewModeButtons = Array.from(document.querySelectorAll('.view-mode-btn'));
+function syncViewModeButtons(activeMode) {
+  const mode = activeMode || 'rgb';
+  viewModeButtons.forEach(btn => {
+    btn.setAttribute('aria-pressed', btn.dataset.view === mode ? 'true' : 'false');
+  });
+}
+
+viewModeButtons.forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const mode = btn.dataset.view || 'rgb';
+    syncViewModeButtons(mode);
+    try {
+      await api('/api/view-mode', { view_mode: mode });
+    } catch (e) {
+      error(e.message);
+    }
+  });
+});
 
 $('sound').onchange = () => {
   if ($('sound').checked) {
@@ -492,6 +596,12 @@ function updateLatestEventBar(events) {
   const focusBtn = $('latestFocusMapBtn');
   focusBtn.hidden = !hasGeo;
   focusBtn.onclick = () => focusMapPoint(ev.lat, ev.lon, `Sự kiện #${ev.id}`);
+
+  const inspectBtn = $('latestInspectBtn');
+  if (inspectBtn) {
+    inspectBtn.hidden = !hasGeo;
+    inspectBtn.onclick = () => dispatchUavInspect(ev.lat, ev.lon);
+  }
 
   $('latestConfirmBtn').onclick = () => submitQuickReview(ev.id, 'confirmed', ev.note || '');
   $('latestFalseBtn').onclick = () => submitQuickReview(ev.id, 'false_alarm', ev.note || '');
@@ -627,6 +737,16 @@ async function poll() {
     $('detectorLabel').textContent = detClean;
     $('detectorSummary').textContent = detClean;
     $('sourceLabel').textContent = cleanUiText(s.source);
+    syncViewModeButtons(s.view_mode);
+    const thermalBadge = $('thermalBadge');
+    if (thermalBadge) {
+      if (s.thermal_active && s.max_temp_c != null) {
+        thermalBadge.hidden = false;
+        thermalBadge.textContent = `Đỉnh nhiệt: ${Math.round(Number(s.max_temp_c))}°C`;
+      } else {
+        thermalBadge.hidden = true;
+      }
+    }
 
     const mins = String(Math.floor(Number(s.media_seconds || 0) / 60)).padStart(2, '0');
     const secs = String(Math.floor(Number(s.media_seconds || 0) % 60)).padStart(2, '0');
@@ -661,7 +781,13 @@ async function poll() {
       const originTxt = activeUav.simulated ? 'Quỹ đạo DEMO' : 'MAVLink';
       $('uavFlight').textContent = `${originTxt} · Cao ${Number(activeUav.alt_rel || 0).toFixed(1)}m · Hướng ${Math.round(Number(activeUav.heading || 0))}° · Pin ${activeUav.battery ?? 100}%`;
       if ($('uavMissionPill')) {
-        $('uavMissionPill').textContent = `Chế độ bay: ${cleanUiText(activeUav.mode || 'GUIDED')} · ${activeUav.simulated ? 'Mô phỏng' : 'Trực tuyến'}`;
+        const im = s.inspect_mission;
+        if (im && im.active) {
+          const phase = im.mission_state === 'INSPECTING' ? 'Đang soi cận cảnh điểm cháy' : 'Đang bay tới điểm cháy';
+          $('uavMissionPill').textContent = `${phase} · cao ${Number(im.alt_m || 15).toFixed(0)} m`;
+        } else {
+          $('uavMissionPill').textContent = `Chế độ bay: ${cleanUiText(activeUav.mode || 'GUIDED')} · ${activeUav.simulated ? 'Mô phỏng' : 'Trực tuyến'}`;
+        }
       }
     } else {
       $('uavCoords').textContent = 'Chờ tín hiệu GPS';

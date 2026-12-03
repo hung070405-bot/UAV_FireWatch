@@ -7,22 +7,29 @@ import uuid
 from datetime import datetime, timezone
 import cv2
 import numpy as np
-from .demo import demo_frame
+from .demo import demo_frame, demo_thermal_c
 from .detector import AlarmGate, ColorDetector, YoloDetector
+from .thermal import (
+    THERMAL_MAX_C,
+    THERMAL_MIN_C,
+    VALID_VIEW_MODES,
+    compose_view_frame,
+    decode_thermal_raw,
+    fuse_rgb_thermal_detections,
+)
 from .geo import (
     DEFAULT_HOME_LAT,
     DEFAULT_HOME_LON,
+    INSPECT_DEFAULT_ALT_M,
+    INSPECT_STANDOFF_M,
+    bearing_deg,
     classify_fire_risk,
     compute_camera_fov_polygon,
+    compute_inspection_standoff,
     demo_telemetry,
+    meters_between,
     project_box_to_ground,
 )
-
-
-def _meters_between(lat1, lon1, lat2, lon2):
-    dn = (lat2 - lat1) * 111320.0
-    de = (lon2 - lon1) * 111320.0 * max(1e-6, abs(math.cos(math.radians(lat1))))
-    return math.hypot(dn, de)
 
 
 class _LatestFrameGrabber:
@@ -148,12 +155,19 @@ class Engine:
         self.thread = None
         self._live_telemetry = None
         self._live_telemetry_ts = 0.0
+        self._live_thermal_c = None
+        self._live_thermal_ts = 0.0
+        self._inspect_mission = None
         self.jpeg = cv2.imencode('.jpg', demo_frame(0))[1].tobytes()
         self.status = dict(
             running=False,
             state='IDLE',
             source='Chưa kết nối',
             mode='baseline',
+            view_mode='rgb',
+            thermal_fusion=True,
+            thermal_active=False,
+            max_temp_c=None,
             fps=0,
             media_seconds=0,
             count=0,
@@ -168,7 +182,16 @@ class Engine:
             fire_pins=[],
             fov_polygon=[],
             flight_path=[],
+            inspect_mission=None,
         )
+
+    def set_view_mode(self, mode):
+        mode_s = str(mode or '').strip().lower()
+        if mode_s not in VALID_VIEW_MODES:
+            raise ValueError('Chế độ hiển thị phải là rgb, thermal, fusion hoặc split.')
+        with self.lock:
+            self.status['view_mode'] = mode_s
+        return mode_s
 
     def set_live_telemetry(self, tel):
         if not isinstance(tel, dict) or not tel.get('connected'):
@@ -176,10 +199,165 @@ class Engine:
         with self.lock:
             self._live_telemetry = dict(tel)
             self._live_telemetry_ts = time.monotonic()
+            if self._inspect_mission is not None:
+                live_ms = str(tel.get('mission_state') or '').upper()
+                age = time.monotonic() - float(self._inspect_mission.get('started_at', 0.0))
+                if self._inspect_mission.get('dispatched_live') and live_ms == 'PATROL' and age >= 3.0:
+                    self._inspect_mission = None
+                    self.status['inspect_mission'] = None
+                elif live_ms in {'ENROUTE', 'INSPECTING'}:
+                    self._inspect_mission['mission_state'] = live_ms
+                    if isinstance(self.status.get('inspect_mission'), dict):
+                        self.status['inspect_mission']['mission_state'] = live_ms
 
     def clear_fire_pins(self):
         with self.lock:
             self.status['fire_pins'] = []
+
+    @staticmethod
+    def _public_inspect_dict(mission):
+        if not isinstance(mission, dict):
+            return None
+        return {
+            'active': bool(mission.get('active', True)),
+            'mission_state': str(mission.get('mission_state', 'ENROUTE')),
+            'target_lat': mission['target_lat'],
+            'target_lon': mission['target_lon'],
+            'standoff_lat': mission['standoff_lat'],
+            'standoff_lon': mission['standoff_lon'],
+            'alt_m': mission['alt_m'],
+            'standoff_m': mission['standoff_m'],
+            'yaw_deg': mission['yaw_deg'],
+            'gimbal_pitch_deg': mission['gimbal_pitch_deg'],
+            'dwell_s': mission['dwell_s'],
+            'dispatched_live': bool(mission.get('dispatched_live', False)),
+        }
+
+    def request_inspect(self, lat, lon, alt_m=INSPECT_DEFAULT_ALT_M, standoff_m=INSPECT_STANDOFF_M, dwell_s=18.0):
+        try:
+            dwell_val = float(dwell_s)
+        except (TypeError, ValueError):
+            raise ValueError('Thời gian quan sát không hợp lệ.')
+        if not math.isfinite(dwell_val) or not (5.0 <= dwell_val <= 60.0):
+            raise ValueError('Thời gian quan sát phải từ 5 đến 60 giây.')
+
+        with self.lock:
+            cur_uav = None
+            if self._live_telemetry is not None and (time.monotonic() - self._live_telemetry_ts) < 5.0:
+                cur_uav = self._live_telemetry
+            elif isinstance(self.status.get('uav'), dict):
+                cur_uav = self.status['uav']
+            uav_lat = cur_uav.get('lat', DEFAULT_HOME_LAT) if cur_uav else DEFAULT_HOME_LAT
+            uav_lon = cur_uav.get('lon', DEFAULT_HOME_LON) if cur_uav else DEFAULT_HOME_LON
+            uav_alt = float(cur_uav.get('alt_rel', 22.0) or 22.0) if cur_uav else 22.0
+
+        plan = compute_inspection_standoff(
+            lat,
+            lon,
+            uav_lat=uav_lat,
+            uav_lon=uav_lon,
+            alt_m=alt_m,
+            standoff_m=standoff_m,
+        )
+
+        dispatched_live = False
+        payload = json.dumps({**plan, 'dwell_s': round(dwell_val, 1)}).encode('utf-8')
+        req = urllib.request.Request(
+            'http://127.0.0.1:8765/command/inspect',
+            data=payload,
+            headers={'Content-Type': 'application/json'},
+            method='POST',
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=0.6) as resp:
+                if resp.status == 200:
+                    dispatched_live = True
+        except Exception:
+            dispatched_live = False
+
+        mission = {
+            **plan,
+            'active': True,
+            'mission_state': 'ENROUTE',
+            'dwell_s': round(dwell_val, 1),
+            'dispatched_live': dispatched_live,
+            'started_at': time.monotonic(),
+            'origin_lat': float(uav_lat),
+            'origin_lon': float(uav_lon),
+            'origin_alt': uav_alt,
+        }
+        pub = self._public_inspect_dict(mission)
+        with self.lock:
+            self._inspect_mission = mission
+            self.status['inspect_mission'] = dict(pub)
+        return pub
+
+    def resume_patrol(self):
+        with self.lock:
+            self._inspect_mission = None
+            self.status['inspect_mission'] = None
+        req = urllib.request.Request(
+            'http://127.0.0.1:8765/command/resume',
+            data=b'{}',
+            headers={'Content-Type': 'application/json'},
+            method='POST',
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=0.6):
+                pass
+        except Exception:
+            pass
+        return {'ok': True, 'mission_state': 'PATROL'}
+
+    def _demo_telemetry_with_inspect(self, media_t):
+        with self.lock:
+            m = self._inspect_mission
+            if m is None or not m.get('active'):
+                return demo_telemetry(media_t)
+            elapsed = max(0.0, time.monotonic() - float(m['started_at']))
+            dist = meters_between(m['origin_lat'], m['origin_lon'], m['standoff_lat'], m['standoff_lon'])
+            travel_s = max(1.0, dist / 6.5)
+            dwell_s = float(m.get('dwell_s', 18.0))
+            if elapsed >= travel_s + dwell_s:
+                self._inspect_mission = None
+                self.status['inspect_mission'] = None
+                return demo_telemetry(media_t)
+
+            if elapsed < travel_s:
+                frac = elapsed / travel_s
+                lat = m['origin_lat'] + (m['standoff_lat'] - m['origin_lat']) * frac
+                lon = m['origin_lon'] + (m['standoff_lon'] - m['origin_lon']) * frac
+                alt_rel = m['origin_alt'] + (m['alt_m'] - m['origin_alt']) * frac
+                heading = bearing_deg(m['origin_lat'], m['origin_lon'], m['standoff_lat'], m['standoff_lon'])
+                g_pitch = -50.0
+                gs = 6.5
+                ms = 'ENROUTE'
+            else:
+                lat = m['standoff_lat']
+                lon = m['standoff_lon']
+                alt_rel = m['alt_m']
+                heading = m['yaw_deg']
+                g_pitch = -float(m['gimbal_pitch_deg'])
+                gs = 0.0
+                ms = 'INSPECTING'
+
+            m['mission_state'] = ms
+            if isinstance(self.status.get('inspect_mission'), dict):
+                self.status['inspect_mission']['mission_state'] = ms
+            return {
+                'connected': True,
+                'simulated': True,
+                'lat': round(lat, 6),
+                'lon': round(lon, 6),
+                'alt_rel': round(alt_rel, 1),
+                'heading': round(heading, 1),
+                'groundspeed': gs,
+                'mode': 'INSPECT',
+                'mission_state': ms,
+                'armed': True,
+                'battery': 96,
+                'gimbal_pitch': round(g_pitch, 1),
+            }
 
     def _active_telemetry(self, config, media_t):
         with self.lock:
@@ -187,7 +365,7 @@ class Engine:
                 if self._live_telemetry.get('connected'):
                     return dict(self._live_telemetry)
         if config.get('kind') == 'demo':
-            return demo_telemetry(media_t)
+            return self._demo_telemetry_with_inspect(media_t)
         return None
 
     def snapshot(self):
@@ -199,6 +377,9 @@ class Engine:
             snap['fire_pins'] = [dict(p) for p in self.status.get('fire_pins', [])]
             snap['fov_polygon'] = [list(pt) for pt in self.status.get('fov_polygon', [])]
             snap['flight_path'] = [list(pt) for pt in self.status.get('flight_path', [])]
+            snap['inspect_mission'] = (
+                dict(self.status['inspect_mission']) if isinstance(self.status.get('inspect_mission'), dict) else None
+            )
             return snap
 
     def map_snapshot(self):
@@ -210,6 +391,9 @@ class Engine:
                 'fire_pins': [dict(p) for p in self.status.get('fire_pins', [])],
                 'fov_polygon': [list(pt) for pt in self.status.get('fov_polygon', [])],
                 'flight_path': [list(pt) for pt in self.status.get('flight_path', [])],
+                'inspect_mission': (
+                    dict(self.status['inspect_mission']) if isinstance(self.status.get('inspect_mission'), dict) else None
+                ),
                 'home': {'lat': DEFAULT_HOME_LAT, 'lon': DEFAULT_HOME_LON},
             }
 
@@ -224,18 +408,30 @@ class Engine:
             if self.thread.is_alive():
                 raise ValueError('Nguồn đang chờ phản hồi. Chờ vài giây rồi dừng lại.')
         with self.lock:
-            self.status.update(running=False, state='STOPPED', fps=0)
+            self._inspect_mission = None
+            self.status.update(running=False, state='STOPPED', fps=0, inspect_mission=None)
 
     def start(self, config):
         with self.control:
             self._stop()
             self.stop_signal.clear()
             with self.lock:
+                view_mode = str(config.get('view_mode') or self.status.get('view_mode') or 'rgb').lower()
+                if view_mode not in VALID_VIEW_MODES:
+                    view_mode = 'rgb'
+                thermal_fusion = bool(config.get('thermal_fusion', True))
+                self._live_thermal_c = None
+                self._live_thermal_ts = 0.0
+                self._inspect_mission = None
                 self.status.update(
                     running=True,
                     state='CONNECTING',
                     source=config['label'],
                     mode=config['mode'],
+                    view_mode=view_mode,
+                    thermal_fusion=thermal_fusion,
+                    thermal_active=False,
+                    max_temp_c=None,
                     fps=0,
                     count=0,
                     score=0,
@@ -249,6 +445,7 @@ class Engine:
                     fire_pins=[],
                     fov_polygon=[],
                     flight_path=[],
+                    inspect_mission=None,
                 )
             self.thread = threading.Thread(target=self._run, args=(config,), daemon=True)
             self.thread.start()
@@ -260,7 +457,7 @@ class Engine:
         for gt in geo_targets:
             matched = None
             for pin in pins:
-                if pin['label'] == gt['label'] and _meters_between(pin['lat'], pin['lon'], gt['lat'], gt['lon']) <= 10.0:
+                if pin['label'] == gt['label'] and meters_between(pin['lat'], pin['lon'], gt['lat'], gt['lon']) <= 10.0:
                     matched = pin
                     break
             if matched is not None:
@@ -299,7 +496,9 @@ class Engine:
             cv2.line(frame, (cx, cy), (cx, cy + dy * tick), color, 3, cv2.LINE_AA)
         tag = 'SMOKE' if is_smoke else 'FIRE'
         tid = f' #{det.track_id}' if getattr(det, 'track_id', None) is not None else ''
-        text = f'{tag}{tid} {det.score:.1%}'
+        temp_val = getattr(det, 'temp_c', None)
+        temp_txt = f' · {int(round(temp_val))}C' if temp_val is not None else ''
+        text = f'{tag}{tid} {det.score:.1%}{temp_txt}'
         (tw, th), _ = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, 0.52, 1)
         ty = y1 - 6 if y1 >= th + 12 else y1 + th + 8
         bg_y1 = max(0, ty - th - 5)
@@ -317,6 +516,7 @@ class Engine:
         tel_thread = None
         try:
             sahi_enabled = bool(config.get('sahi', False))
+            thermal_fusion = bool(config.get('thermal_fusion', True))
             if config['mode'] == 'yolo':
                 weights = self.root / 'models' / 'best.pt'
                 onnx_weights = self.root / 'models' / 'best.onnx'
@@ -361,6 +561,9 @@ class Engine:
                         grabber = _LatestFrameGrabber(cap, self.stop_signal)
 
             if config['kind'] == 'stream':
+                src_lower = str(config.get('source', '')).lower()
+                is_local_bridge = '127.0.0.1:8765' in src_lower or 'localhost:8765' in src_lower
+
                 def _poll_live_telemetry():
                     while not self.stop_signal.is_set() and not tel_stop.is_set():
                         try:
@@ -370,7 +573,20 @@ class Engine:
                                     self.set_live_telemetry(payload)
                         except Exception:
                             pass
-                        tel_stop.wait(0.5)
+                        if is_local_bridge:
+                            try:
+                                with urllib.request.urlopen('http://127.0.0.1:8765/thermal_raw.png', timeout=0.35) as tresp:
+                                    if tresp.headers.get('X-Thermal-Live') == '1':
+                                        min_c = float(tresp.headers.get('X-Temp-Min-C', THERMAL_MIN_C))
+                                        max_c = float(tresp.headers.get('X-Temp-Max-C', THERMAL_MAX_C))
+                                        tgrid = decode_thermal_raw(tresp.read(), min_c=min_c, max_c=max_c)
+                                        if tgrid is not None:
+                                            with self.lock:
+                                                self._live_thermal_c = tgrid
+                                                self._live_thermal_ts = time.monotonic()
+                            except Exception:
+                                pass
+                        tel_stop.wait(0.25 if is_local_bridge else 0.5)
 
                 tel_thread = threading.Thread(target=_poll_live_telemetry, daemon=True)
                 tel_thread.start()
@@ -402,6 +618,20 @@ class Engine:
                     frame = cv2.resize(frame, (max_width, round(h * max_width / w)))
                     h, w = frame.shape[:2]
                 detections = detector.detect(frame)
+                temp_c = None
+                max_temp_c = None
+                if config['kind'] == 'demo':
+                    temp_c = demo_thermal_c(media_t, w, h)
+                elif config['kind'] == 'stream':
+                    with self.lock:
+                        if self._live_thermal_c is not None and (time.monotonic() - self._live_thermal_ts) < 4.0:
+                            temp_c = self._live_thermal_c
+                if temp_c is not None:
+                    if thermal_fusion:
+                        detections, max_temp_c = fuse_rgb_thermal_detections(detections, temp_c, (h, w))
+                    else:
+                        max_temp_c = round(float(np.percentile(temp_c, 99.8)), 1)
+
                 state, new_event = gate.update(bool(detections), media_t)
                 risk = classify_fire_risk(detections, (w, h), state)
 
@@ -414,7 +644,7 @@ class Engine:
                     uav_lon = float(active_tel['lon'])
                     uav_payload = dict(active_tel)
                     fov_polygon = compute_camera_fov_polygon(active_tel, (w, h))
-                    if not flight_path or _meters_between(flight_path[-1][0], flight_path[-1][1], uav_lat, uav_lon) >= 1.0:
+                    if not flight_path or meters_between(flight_path[-1][0], flight_path[-1][1], uav_lat, uav_lon) >= 1.0:
                         flight_path.append([round(uav_lat, 6), round(uav_lon, 6)])
                         if len(flight_path) > 150:
                             flight_path = flight_path[-150:]
@@ -430,6 +660,9 @@ class Engine:
                                 'distance_m': proj['distance_m'],
                             })
 
+                with self.lock:
+                    cur_view_mode = self.status.get('view_mode', 'rgb')
+                frame = compose_view_frame(frame, temp_c, cur_view_mode)
                 for d in detections:
                     self._draw_detection(frame, d)
                 badge_color = (36, 82, 235) if state == 'ALERT' else (40, 155, 225) if state == 'SUSPECT' else (55, 130, 85)
@@ -483,6 +716,8 @@ class Engine:
                         score=score,
                         media_seconds=round(media_t, 1),
                         fps=round(ema_fps, 1),
+                        thermal_active=(temp_c is not None),
+                        max_temp_c=max_temp_c,
                         risk=risk,
                         uav=uav_payload,
                         geo_targets=geo_targets,

@@ -68,6 +68,7 @@ if [ -n "${MESA_D3D12_DEFAULT_ADAPTER_NAME:-}" ]; then
   echo "  GPU Render:               ${MESA_D3D12_DEFAULT_ADAPTER_NAME} · ${GALLIUM_DRIVER:-d3d12}"
 fi
 echo "  Stream URL for FireWatch: http://127.0.0.1:8765/uav.mjpg"
+echo "  Thermal Stream:           http://127.0.0.1:8765/thermal.mjpg"
 echo "  Telemetry API:            http://127.0.0.1:8765/telemetry"
 echo "============================================================"
 
@@ -104,7 +105,7 @@ SITL_PID=$!
 sleep 8
 
 # 4. Launch Autonomous Patrol Mission
-python3 "$SCRIPT_DIR/patrol_mission.py" --connect udpin:0.0.0.0:14552 --alt 22 --world "$WORLD_NAME" &
+python3 "$SCRIPT_DIR/patrol_mission.py" --connect udpin:0.0.0.0:14552 --alt 22 --world "$WORLD_NAME" --bridge http://127.0.0.1:8765 &
 PATROL_PID=$!
 
 wait $GZ_PID

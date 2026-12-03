@@ -1,8 +1,10 @@
 """Autonomous ArduPilot SITL forest wildfire patrol mission (connects via MAVLink UDP 14552)."""
 import argparse
+import json
 import math
 import subprocess
 import time
+import urllib.request
 from pymavlink import mavutil
 
 
@@ -43,6 +45,64 @@ def send_goto(master, lat, lon, alt_m):
         0, 0, 0,
         0, 0,
     )
+
+
+def send_yaw(master, yaw_deg):
+    """Point UAV nose toward yaw_deg (absolute clockwise from North)."""
+    master.mav.command_long_send(
+        master.target_system,
+        master.target_component,
+        mavutil.mavlink.MAV_CMD_CONDITION_YAW,
+        0,
+        float(yaw_deg) % 360.0,
+        25.0,
+        0.0,
+        0.0,
+        0.0, 0.0, 0.0,
+    )
+
+
+def fetch_bridge_command(bridge_url):
+    try:
+        with urllib.request.urlopen(f"{bridge_url}/command", timeout=0.35) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            return data if isinstance(data, dict) else None
+    except Exception:
+        return None
+
+
+def report_bridge_state(bridge_url, mission_state, gimbal_pitch=None, target=None):
+    payload = {"mission_state": mission_state}
+    if gimbal_pitch is not None:
+        payload["gimbal_pitch"] = float(gimbal_pitch)
+    if target is not None:
+        payload["target"] = target
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        f"{bridge_url}/command/state",
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=0.35):
+            pass
+    except Exception:
+        pass
+
+
+def notify_bridge_resume(bridge_url):
+    req = urllib.request.Request(
+        f"{bridge_url}/command/resume",
+        data=b"{}",
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=0.35):
+            pass
+    except Exception:
+        pass
 
 
 def ensure_guided_and_armed(master, timeout_s=45.0):
@@ -102,10 +162,17 @@ def ensure_takeoff(master, alt_m, timeout_s=60.0):
     return False
 
 
-def wait_reached(master, target_lat, target_lon, radius_m=3.5, timeout_s=45.0):
+def wait_reached(master, target_lat, target_lon, radius_m=3.5, timeout_s=45.0, poll_cmd_fn=None):
     deadline = time.time() + timeout_s
+    last_poll = 0.0
     while time.time() < deadline:
-        msg = master.recv_match(type="GLOBAL_POSITION_INT", blocking=True, timeout=1.0)
+        now = time.time()
+        if poll_cmd_fn is not None and (now - last_poll) >= 0.4:
+            last_poll = now
+            new_cmd = poll_cmd_fn()
+            if new_cmd is not None:
+                return ("preempt", new_cmd)
+        msg = master.recv_match(type="GLOBAL_POSITION_INT", blocking=True, timeout=0.4)
         if msg is None:
             continue
         cur_lat = msg.lat / 1e7
@@ -113,8 +180,75 @@ def wait_reached(master, target_lat, target_lon, radius_m=3.5, timeout_s=45.0):
         dn = (target_lat - cur_lat) * 111320.0
         de = (target_lon - cur_lon) * 111320.0 * math.cos(math.radians(cur_lat))
         if math.hypot(dn, de) <= radius_m:
-            return True
-    return False
+            return ("reached", None)
+    return ("timeout", None)
+
+
+def dwell_interruptible(seconds, poll_cmd_fn=None):
+    deadline = time.time() + max(0.0, float(seconds))
+    while time.time() < deadline:
+        if poll_cmd_fn is not None:
+            new_cmd = poll_cmd_fn()
+            if new_cmd is not None:
+                return new_cmd
+        time.sleep(min(0.35, max(0.0, deadline - time.time())))
+    return None
+
+
+def execute_inspection(master, cmd, default_alt, world_name, bridge_url, state_tracker):
+    """Preempt patrol to fly to standoff point, lock yaw/gimbal on fire, then return to patrol."""
+    cur_cmd = cmd
+    while cur_cmd and cur_cmd.get("action") == "inspect":
+        slat = float(cur_cmd["standoff_lat"])
+        slon = float(cur_cmd["standoff_lon"])
+        tlat = float(cur_cmd["target_lat"])
+        tlon = float(cur_cmd["target_lon"])
+        alt_m = float(cur_cmd.get("alt_m", 15.0))
+        yaw_deg = float(cur_cmd.get("yaw_deg", 0.0))
+        gp_deg = float(cur_cmd.get("gimbal_pitch_deg", 54.0))
+        dwell_s = float(cur_cmd.get("dwell_s", 18.0))
+        target_info = {
+            "lat": tlat,
+            "lon": tlon,
+            "standoff_lat": slat,
+            "standoff_lon": slon,
+            "alt_m": alt_m,
+        }
+
+        def _poll_newer():
+            fetched = fetch_bridge_command(bridge_url)
+            if fetched and int(fetched.get("seq", 0)) > state_tracker["seq"]:
+                state_tracker["seq"] = int(fetched["seq"])
+                return fetched
+            return None
+
+        print(f"[INSPECT] Preempt -> standoff ({slat:.6f}, {slon:.6f}, {alt_m:.1f}m) -> fire ({tlat:.6f}, {tlon:.6f})")
+        report_bridge_state(bridge_url, "ENROUTE", gimbal_pitch=gp_deg, target=target_info)
+        send_goto(master, slat, slon, alt_m)
+        pitch_gimbal_down(gp_deg, world_name=world_name)
+
+        status, next_cmd = wait_reached(master, slat, slon, radius_m=3.0, timeout_s=35.0, poll_cmd_fn=_poll_newer)
+        if status == "preempt":
+            cur_cmd = next_cmd
+            continue
+
+        print(f"[INSPECT] Holding over standoff: yaw={yaw_deg:.1f} deg, gimbal=-{gp_deg:.1f} deg for {dwell_s:.0f}s")
+        report_bridge_state(bridge_url, "INSPECTING", gimbal_pitch=gp_deg, target=target_info)
+        send_yaw(master, yaw_deg)
+        pitch_gimbal_down(gp_deg, world_name=world_name)
+
+        interrupted = dwell_interruptible(dwell_s, poll_cmd_fn=_poll_newer)
+        if interrupted is not None:
+            cur_cmd = interrupted
+            continue
+
+        # Completed dwell naturally -> restore patrol state
+        notify_bridge_resume(bridge_url)
+        break
+
+    print(f"[INSPECT] Resuming patrol at {default_alt:.0f}m ...")
+    report_bridge_state(bridge_url, "PATROL", gimbal_pitch=50.0)
+    pitch_gimbal_down(50.0, world_name=world_name)
 
 
 def main():
@@ -122,6 +256,7 @@ def main():
     parser.add_argument("--connect", default="udpin:0.0.0.0:14552")
     parser.add_argument("--alt", type=float, default=22.0)
     parser.add_argument("--world", default="forest_fire")
+    parser.add_argument("--bridge", default="http://127.0.0.1:8765")
     args = parser.parse_args()
 
     print(f"[PATROL] Connecting to ArduPilot SITL on {args.connect} ...")
@@ -161,6 +296,18 @@ def main():
         (14.0, -4.0, 4.0, "Scanning Roadside Spot Fire #2"),
     ]
 
+    state_tracker = {"seq": 0}
+    init_cmd = fetch_bridge_command(args.bridge)
+    if init_cmd and isinstance(init_cmd.get("seq"), int):
+        state_tracker["seq"] = int(init_cmd["seq"])
+
+    def _poll_new_cmd():
+        fetched = fetch_bridge_command(args.bridge)
+        if fetched and int(fetched.get("seq", 0)) > state_tracker["seq"]:
+            state_tracker["seq"] = int(fetched["seq"])
+            return fetched
+        return None
+
     cycle = 1
     while True:
         print(f"[PATROL] === Patrol Cycle #{cycle} ===")
@@ -168,9 +315,15 @@ def main():
             tlat, tlon = offset_latlon(home_lat, home_lon, north_m, east_m)
             print(f"[PATROL] -> {desc} ({tlat:.6f}, {tlon:.6f}, {args.alt:.0f}m)")
             send_goto(master, tlat, tlon, args.alt)
-            wait_reached(master, tlat, tlon, radius_m=4.0, timeout_s=40.0)
+            status, next_cmd = wait_reached(master, tlat, tlon, radius_m=4.0, timeout_s=40.0, poll_cmd_fn=_poll_new_cmd)
+            if status == "preempt" and next_cmd and next_cmd.get("action") == "inspect":
+                execute_inspection(master, next_cmd, args.alt, args.world, args.bridge, state_tracker)
+                send_goto(master, tlat, tlon, args.alt)
+                wait_reached(master, tlat, tlon, radius_m=4.0, timeout_s=35.0, poll_cmd_fn=None)
             pitch_gimbal_down(50.0, world_name=args.world)
-            time.sleep(dwell)
+            interrupted = dwell_interruptible(dwell, poll_cmd_fn=_poll_new_cmd)
+            if interrupted and interrupted.get("action") == "inspect":
+                execute_inspection(master, interrupted, args.alt, args.world, args.bridge, state_tracker)
         cycle += 1
 
 

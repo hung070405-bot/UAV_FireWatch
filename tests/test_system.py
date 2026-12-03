@@ -555,6 +555,8 @@ def test_gazebo_presets_and_procedural_meshes():
         assert '<color_start>' not in text
         assert '<color_range_image>' not in text
         assert 'FireWatchParticleFix' in text
+        assert 'gz-sim-thermal-system' in text
+        assert '<atmosphere type="adiabatic">' in text
         emit_sizes = root_el.findall('.//particle_emitter/size')
         assert len(emit_sizes) >= 8
         for sz_el in emit_sizes:
@@ -567,6 +569,13 @@ def test_gazebo_presets_and_procedural_meshes():
                 tex_rel = (tex_el.text or '').strip()
                 tex_file = worlds_dir / tex_rel
                 assert tex_file.is_file() and tex_file.stat().st_size > 100
+
+    gimbal_sdf = ROOT / 'sim' / 'models' / 'gimbal_small_3d' / 'model.sdf'
+    assert gimbal_sdf.is_file()
+    gimbal_text = gimbal_sdf.read_text(encoding='utf-8')
+    assert 'type="thermal"' in gimbal_text
+    assert 'gz-sim-thermal-sensor-system' in gimbal_text
+    assert '/firewatch/thermal/image' in gimbal_text
 
 
 def test_smoke_track_persistence_across_missed_frames():
@@ -634,6 +643,198 @@ def test_plume_smoke_supplement_captures_column_without_sky():
     assert merged[0].score >= 0.55
     assert box[1] >= 120 and box[1] < 210
     assert box[3] >= 295
+
+
+def test_helipad_h_next_to_fire_not_detected_as_smoke():
+    rng = np.random.default_rng(7)
+    frame = np.full((480, 640, 3), (38, 68, 40), dtype=np.uint8)
+
+    # Gray concrete helipad with crisp white ring & H letter next to wildfire
+    cv2.circle(frame, (150, 260), 62, (92, 95, 98), -1)
+    cv2.circle(frame, (150, 260), 50, (225, 228, 232), 5)
+    cv2.rectangle(frame, (128, 235), (138, 285), (225, 228, 232), -1)
+    cv2.rectangle(frame, (162, 235), (172, 285), (225, 228, 232), -1)
+    cv2.rectangle(frame, (138, 255), (162, 265), (225, 228, 232), -1)
+
+    # Active wildfire front at (260..390, 270..350) with rising smoke plume above it
+    frame[275:345, 265:385] = (45, 165, 250)
+    smoke_patch = np.clip(145 + rng.normal(0, 14, (130, 110, 1)), 90, 210).astype(np.uint8)
+    frame[135:265, 270:380] = np.repeat(smoke_patch, 3, axis=2)
+
+    det = YoloDetector.__new__(YoloDetector)
+    fires = [Detection('fire', 0.85, (265, 275, 385, 345))]
+    smokes = det._supplement_plume_smoke(frame, fires, [])
+    helipad_box = (88, 198, 212, 322)
+    for sd in smokes:
+        assert _box_containment(sd.box, helipad_box) < 0.20
+
+
+def test_skin_tone_and_white_shirt_rejected_as_fire():
+    person = np.full((360, 640, 3), (70, 95, 75), dtype=np.uint8)
+    # Human skin tone face & arm + bright white shirt + warm tan jacket
+    cv2.circle(person, (320, 130), 35, (115, 145, 195), -1)
+    cv2.rectangle(person, (275, 165), (365, 300), (242, 244, 246), -1)
+    cv2.rectangle(person, (440, 160), (500, 260), (105, 136, 178), -1)
+
+    assert ColorDetector().detect(person) == []
+    assert not YoloDetector._has_incandescent_core(person, (270, 90, 370, 305))
+    assert not YoloDetector._is_emissive_fire_roi(person, (275, 90, 365, 170))
+    if WEIGHTS.is_file():
+        yd = YoloDetector(WEIGHTS, confidence=0.30)
+        assert yd.detect(person) == []
+
+
+def test_thermal_fusion_veto_and_night_hotspot_rescue():
+    from firewatch.thermal import compose_view_frame, decode_thermal_raw, fuse_rgb_thermal_detections
+
+    # 1. Cold RGB false positive (e.g. orange vehicle / person at 37C) is vetoed
+    cold_grid = np.full((360, 640), 28.0, dtype=np.float32)
+    cold_grid[120:200, 220:300] = 37.0
+    fused_cold, max_c = fuse_rgb_thermal_detections(
+        [Detection('fire', 0.72, (220, 120, 300, 200)), Detection('smoke', 0.65, (210, 60, 310, 120))],
+        cold_grid,
+        (360, 640),
+    )
+    assert all(d.label != 'fire' for d in fused_cold)
+    assert any(d.label == 'smoke' for d in fused_cold)
+    assert max_c < 40.0
+
+    # 2. Nighttime pitch-black frame (0 RGB detections) + 340C hotspot -> rescued by thermal IR
+    night_grid = np.full((360, 640), 22.0, dtype=np.float32)
+    cv2.circle(night_grid, (420, 210), 24, 340.0, -1)
+    rescued, night_max = fuse_rgb_thermal_detections([], night_grid, (360, 640))
+    assert night_max >= 300.0
+    assert len(rescued) == 1 and rescued[0].label == 'fire'
+    assert rescued[0].temp_c >= 300.0
+
+    # 3. True hot RGB fire gets confidence boost + temp_c attached
+    hot_dets, _ = fuse_rgb_thermal_detections([Detection('fire', 0.62, (395, 185, 445, 235))], night_grid, (360, 640))
+    assert len(hot_dets) == 1 and hot_dets[0].score > 0.70 and hot_dets[0].temp_c >= 300.0
+
+    # 4. Raw PNG roundtrip & view composition modes preserve frame shape
+    raw_u8 = np.clip((night_grid - 20.0) / 400.0 * 255.0, 0, 255).astype(np.uint8)
+    ok, png_buf = cv2.imencode('.png', raw_u8)
+    assert ok
+    decoded = decode_thermal_raw(png_buf.tobytes())
+    assert decoded is not None and decoded.shape == (360, 640) and float(decoded.max()) > 300.0
+    rgb = np.zeros((360, 640, 3), dtype=np.uint8)
+    for mode in ('rgb', 'thermal', 'fusion', 'split'):
+        out = compose_view_frame(rgb, night_grid, mode)
+        assert out.shape == (360, 640, 3)
+
+
+def test_view_mode_endpoint_and_demo_thermal(client):
+    assert client.post('/api/view-mode', json={'view_mode': 'thermal'}).status_code == 403
+    assert client.post('/api/view-mode', json={'view_mode': 'invalid'}, headers=HEADERS).status_code == 400
+    r = client.post('/api/view-mode', json={'view_mode': 'fusion'}, headers=HEADERS)
+    assert r.status_code == 200 and r.json['view_mode'] == 'fusion'
+
+    # Run DEMO through peak fire window (t >= 5s) and verify thermal telemetry
+    assert client.post(
+        '/api/start',
+        json={'kind': 'demo', 'mode': 'baseline', 'view_mode': 'split', 'confirm_seconds': 0.5, 'clear_seconds': 2.0},
+        headers=HEADERS,
+    ).status_code == 200
+    saw_hot_demo = False
+    for _ in range(160):
+        st = client.get('/api/status').json
+        if st.get('thermal_active') and (st.get('max_temp_c') or 0) > 150.0:
+            saw_hot_demo = True
+            assert st['view_mode'] == 'split'
+            break
+        time.sleep(0.08)
+    assert saw_hot_demo
+    client.post('/api/stop', json={}, headers=HEADERS)
+
+
+def test_inspection_standoff_geometry_and_guardrails():
+    from firewatch.geo import (
+        DEFAULT_HOME_LAT,
+        DEFAULT_HOME_LON,
+        compute_inspection_standoff,
+        meters_between,
+        offset_latlon,
+    )
+
+    tlat, tlon = offset_latlon(DEFAULT_HOME_LAT, DEFAULT_HOME_LON, 30.0, 20.0)
+    plan = compute_inspection_standoff(tlat, tlon, uav_lat=DEFAULT_HOME_LAT, uav_lon=DEFAULT_HOME_LON, alt_m=15.0, standoff_m=11.0)
+    assert 9.5 <= meters_between(plan['standoff_lat'], plan['standoff_lon'], tlat, tlon) <= 12.5
+    assert plan['alt_m'] == pytest.approx(15.0)
+    assert 35.0 <= plan['gimbal_pitch_deg'] <= 75.0
+    # Target is NE of Home/UAV -> UAV should face roughly NE (0..90 deg)
+    assert 10.0 <= plan['yaw_deg'] <= 65.0
+
+    # Geofence rejects targets > 120 m away from Home
+    far_lat, far_lon = offset_latlon(DEFAULT_HOME_LAT, DEFAULT_HOME_LON, 180.0, 0.0)
+    with pytest.raises(ValueError):
+        compute_inspection_standoff(far_lat, far_lon)
+
+    # Altitude outside [12, 35] m rejected
+    with pytest.raises(ValueError):
+        compute_inspection_standoff(tlat, tlon, alt_m=5.0)
+    with pytest.raises(ValueError):
+        compute_inspection_standoff(tlat, tlon, alt_m=60.0)
+
+
+def test_uav_inspect_and_resume_endpoints_and_demo_flight(client):
+    from firewatch.geo import DEFAULT_HOME_LAT, DEFAULT_HOME_LON, offset_latlon
+
+    tlat, tlon = offset_latlon(DEFAULT_HOME_LAT, DEFAULT_HOME_LON, 25.0, 15.0)
+    assert client.post('/api/uav/inspect', json={'lat': tlat, 'lon': tlon}).status_code == 403
+    assert client.post('/api/uav/inspect', json={'lat': 'bad'}, headers=HEADERS).status_code == 400
+
+    far_lat, far_lon = offset_latlon(DEFAULT_HOME_LAT, DEFAULT_HOME_LON, 200.0, 0.0)
+    assert client.post('/api/uav/inspect', json={'lat': far_lat, 'lon': far_lon}, headers=HEADERS).status_code == 400
+
+    # Start DEMO and dispatch inspection
+    assert client.post('/api/start', json={'kind': 'demo', 'mode': 'baseline'}, headers=HEADERS).status_code == 200
+    r = client.post('/api/uav/inspect', json={'lat': tlat, 'lon': tlon, 'alt_m': 15.0, 'dwell_s': 15.0}, headers=HEADERS)
+    assert r.status_code == 200
+    assert r.json['ok'] and r.json['mission']['active'] is True
+
+    saw_inspect_mode = False
+    for _ in range(50):
+        st = client.get('/api/status').json
+        if st.get('inspect_mission') and st['inspect_mission'].get('active') and st.get('uav', {}).get('mode') == 'INSPECT':
+            saw_inspect_mode = True
+            break
+        time.sleep(0.08)
+    assert saw_inspect_mode
+
+    res = client.post('/api/uav/resume', json={}, headers=HEADERS)
+    assert res.status_code == 200 and res.json['mission_state'] == 'PATROL'
+    assert client.get('/api/status').json['inspect_mission'] is None
+    client.post('/api/stop', json={}, headers=HEADERS)
+
+
+def test_uav_bridge_command_state():
+    from sim.uav_bridge import BridgeState
+
+    bs = BridgeState()
+    assert bs.get_command()['action'] == 'patrol'
+    assert bs.get_telemetry()['mission_state'] == 'PATROL'
+
+    cmd = bs.set_inspect_command({
+        'target_lat': 14.1603,
+        'target_lon': 108.0002,
+        'standoff_lat': 14.1602,
+        'standoff_lon': 108.0001,
+        'alt_m': 15.0,
+        'yaw_deg': 42.0,
+        'gimbal_pitch_deg': 54.0,
+        'dwell_s': 18.0,
+    })
+    assert cmd['seq'] == 1 and cmd['action'] == 'inspect'
+    assert bs.get_telemetry()['mission_state'] == 'ENROUTE'
+
+    bs.set_mission_state('INSPECTING', gimbal_pitch=54.0)
+    tel = bs.get_telemetry()
+    assert tel['mission_state'] == 'INSPECTING'
+    assert tel['gimbal_pitch'] == pytest.approx(-54.0)
+
+    rcmd = bs.set_resume_command()
+    assert rcmd['seq'] == 2 and rcmd['action'] == 'patrol'
+    assert bs.get_telemetry()['mission_state'] == 'PATROL'
 
 
 

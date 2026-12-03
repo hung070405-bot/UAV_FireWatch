@@ -45,6 +45,7 @@ PRESETS = {
         "glow_const": 0.35,
         "glow_lin": 0.06,
         "glow_quad": 0.015,
+        "ambient_temp_k": 300.0,
     },
     "sunset": {
         "filename": "forest_fire_sunset.sdf",
@@ -64,6 +65,7 @@ PRESETS = {
         "glow_const": 0.22,
         "glow_lin": 0.04,
         "glow_quad": 0.008,
+        "ambient_temp_k": 296.0,
     },
     "night": {
         "filename": "forest_fire_night.sdf",
@@ -83,6 +85,7 @@ PRESETS = {
         "glow_const": 0.12,
         "glow_lin": 0.025,
         "glow_quad": 0.004,
+        "ambient_temp_k": 291.0,
     },
 }
 
@@ -903,6 +906,20 @@ def _wildfire_front(name, segs, flame_rate, smoke_cx, smoke_cy, smoke_yaw, smoke
                     max_v=1.65,
                 )
             )
+            logs_xml.append(f"""
+        <visual name="thermal_core_{idx}_{ci}">
+          <cast_shadows>false</cast_shadows>
+          <pose>{lx_i:.2f} {ly_i:.2f} {lz_i + 0.26:.2f} 0 0 {yaw:.3f}</pose>
+          <geometry><cylinder><radius>1.35</radius><length>0.40</length></cylinder></geometry>
+          <material>
+            <ambient>0.18 0.04 0.01 1</ambient>
+            <diffuse>0.26 0.07 0.02 1</diffuse>
+            <emissive>0.85 0.25 0.03 1</emissive>
+          </material>
+          <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal">
+            <temperature>860.0</temperature>
+          </plugin>
+        </visual>""")
 
         emitters_xml.append(
             _sparks_emitter_xml(
@@ -932,6 +949,9 @@ def _wildfire_front(name, segs, flame_rate, smoke_cx, smoke_cy, smoke_yaw, smoke
           <pose>{lx:.2f} {ly + 0.4:.2f} {lz + 0.20:.2f} 0 1.5708 {yaw + 0.15:.3f}</pose>
           <geometry><cylinder><radius>0.21</radius><length>4.4</length></cylinder></geometry>
           <material><ambient>0.07 0.05 0.04 1</ambient><diffuse>0.11 0.08 0.06 1</diffuse></material>
+          <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal">
+            <temperature>620.0</temperature>
+          </plugin>
         </visual>""")
 
     return f"""
@@ -992,6 +1012,22 @@ def _spot_fire_model(name, cx, cy, scale=1.0, has_smoke=True, has_sparks=True):
           <pose>0.2 0.1 0.18 0 1.5708 0.7</pose>
           <geometry><cylinder><radius>{0.18 * scale:.2f}</radius><length>{2.6 * scale:.2f}</length></cylinder></geometry>
           <material><ambient>0.07 0.05 0.04 1</ambient><diffuse>0.11 0.08 0.06 1</diffuse></material>
+          <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal">
+            <temperature>620.0</temperature>
+          </plugin>
+        </visual>
+        <visual name="thermal_core">
+          <cast_shadows>false</cast_shadows>
+          <pose>0.0 0.0 0.22 0 0 0</pose>
+          <geometry><cylinder><radius>{1.05 * scale:.2f}</radius><length>0.36</length></cylinder></geometry>
+          <material>
+            <ambient>0.18 0.04 0.01 1</ambient>
+            <diffuse>0.26 0.07 0.02 1</diffuse>
+            <emissive>0.85 0.25 0.03 1</emissive>
+          </material>
+          <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal">
+            <temperature>860.0</temperature>
+          </plugin>
         </visual>
         {_fire_emitter_xml(f"{name}_flames", 0.0, 0.0, 0.75 * scale, 0.4, (2.8 * scale, 2.8 * scale, 0.24), 16.0, (3.4 * scale, 4.8 * scale, 3.4 * scale), 1.35, min_v=0.60, max_v=1.50)}
         {sparks_xml}
@@ -1055,6 +1091,11 @@ def _write_world_sdf(preset_key, preset_cfg, trees_xml, scorched_xml, rocks_xml,
         <density>{preset_cfg['fog_density']}</density>
       </fog>
     </scene>
+
+    <atmosphere type="adiabatic">
+      <temperature>{preset_cfg['ambient_temp_k']:.1f}</temperature>
+      <temperature_gradient>0.0065</temperature_gradient>
+    </atmosphere>
 
     <!-- Gia Lai / Tay Nguyen Vietnam forest coordinates -->
     <spherical_coordinates>

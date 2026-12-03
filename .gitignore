@@ -9,7 +9,9 @@ data/*.db-wal
 data/*.db-shm
 data/uploads/
 data/snapshots/
+data/train_refined/
 models/*.pt
+models/*.bak
 models/best_openvino_model/
 runs/
 sim/plugins/*.so

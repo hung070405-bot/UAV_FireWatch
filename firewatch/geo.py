@@ -4,6 +4,12 @@ import math
 DEFAULT_HOME_LAT = 14.160000
 DEFAULT_HOME_LON = 108.000000
 
+INSPECT_GEOFENCE_M = 120.0
+INSPECT_MIN_ALT_M = 12.0
+INSPECT_MAX_ALT_M = 35.0
+INSPECT_DEFAULT_ALT_M = 15.0
+INSPECT_STANDOFF_M = 11.0
+
 _DEMO_PATROL_WAYPOINTS_M = (
     (12.0, 10.0),
     (25.0, 20.0),
@@ -20,6 +26,103 @@ def offset_latlon(lat, lon, north_m, east_m):
     cos_lat = max(1e-6, abs(math.cos(math.radians(lat))))
     dlon = east_m / (111320.0 * cos_lat)
     return lat + dlat, lon + dlon
+
+
+def meters_between(lat1, lon1, lat2, lon2):
+    """Return approximate horizontal distance in meters between two WGS84 points."""
+    dn = (float(lat2) - float(lat1)) * 111320.0
+    de = (float(lon2) - float(lon1)) * 111320.0 * max(1e-6, abs(math.cos(math.radians(float(lat1)))))
+    return math.hypot(dn, de)
+
+
+def bearing_deg(lat1, lon1, lat2, lon2):
+    """Return clockwise compass bearing in degrees [0, 360) from (lat1, lon1) to (lat2, lon2)."""
+    dn = (float(lat2) - float(lat1)) * 111320.0
+    de = (float(lon2) - float(lon1)) * 111320.0 * max(1e-6, abs(math.cos(math.radians(float(lat1)))))
+    if math.hypot(dn, de) < 1e-6:
+        return 0.0
+    return math.degrees(math.atan2(de, dn)) % 360.0
+
+
+def compute_inspection_standoff(
+    target_lat,
+    target_lon,
+    uav_lat=None,
+    uav_lon=None,
+    alt_m=INSPECT_DEFAULT_ALT_M,
+    standoff_m=INSPECT_STANDOFF_M,
+    home_lat=DEFAULT_HOME_LAT,
+    home_lon=DEFAULT_HOME_LON,
+):
+    """Compute a geofenced standoff inspection point, heading yaw, and gimbal pitch toward a fire target."""
+    try:
+        tlat = float(target_lat)
+        tlon = float(target_lon)
+        alt_val = float(alt_m)
+        st_val = float(standoff_m)
+    except (TypeError, ValueError):
+        raise ValueError("Tọa độ hoặc tham số kiểm tra không hợp lệ.")
+    if not (math.isfinite(tlat) and math.isfinite(tlon) and math.isfinite(alt_val) and math.isfinite(st_val)):
+        raise ValueError("Tọa độ hoặc tham số kiểm tra không hợp lệ.")
+    if not (-90.0 <= tlat <= 90.0 and -180.0 <= tlon <= 180.0):
+        raise ValueError("Tọa độ WGS84 ngoài phạm vi hợp lệ.")
+
+    dist_home = meters_between(home_lat, home_lon, tlat, tlon)
+    if dist_home > INSPECT_GEOFENCE_M:
+        raise ValueError("Điểm mục tiêu vượt hàng rào an toàn 120 m quanh căn cứ.")
+    if not (INSPECT_MIN_ALT_M <= alt_val <= INSPECT_MAX_ALT_M):
+        raise ValueError("Độ cao kiểm tra phải từ 12 m đến 35 m.")
+    if not (5.0 <= st_val <= 30.0):
+        raise ValueError("Khoảng cách đứng ngắm phải từ 5 m đến 30 m.")
+
+    ref_lat, ref_lon = home_lat, home_lon
+    if uav_lat is not None and uav_lon is not None:
+        try:
+            ulat, ulon = float(uav_lat), float(uav_lon)
+            if math.isfinite(ulat) and math.isfinite(ulon):
+                ref_lat, ref_lon = ulat, ulon
+        except (TypeError, ValueError):
+            pass
+
+    cos_t = max(1e-6, abs(math.cos(math.radians(tlat))))
+    dn = (ref_lat - tlat) * 111320.0
+    de = (ref_lon - tlon) * 111320.0 * cos_t
+    vec_len = math.hypot(dn, de)
+    if vec_len < 1.0:
+        dn = (home_lat - tlat) * 111320.0
+        de = (home_lon - tlon) * 111320.0 * cos_t
+        vec_len = math.hypot(dn, de)
+
+    if vec_len < 1.0:
+        off_n, off_e = -st_val, 0.0
+    else:
+        off_n = (dn / vec_len) * st_val
+        off_e = (de / vec_len) * st_val
+
+    slat, slon = offset_latlon(tlat, tlon, off_n, off_e)
+    dist_st_home = meters_between(home_lat, home_lon, slat, slon)
+    max_st_home = INSPECT_GEOFENCE_M - 2.0
+    if dist_st_home > max_st_home and dist_st_home > 1e-6:
+        scale = max_st_home / dist_st_home
+        hn = (slat - home_lat) * 111320.0 * scale
+        he = (slon - home_lon) * 111320.0 * max(1e-6, abs(math.cos(math.radians(home_lat)))) * scale
+        slat, slon = offset_latlon(home_lat, home_lon, hn, he)
+
+    actual_standoff = max(1.0, meters_between(slat, slon, tlat, tlon))
+    yaw = round(bearing_deg(slat, slon, tlat, tlon), 1)
+    gimbal_pitch = round(min(75.0, max(35.0, math.degrees(math.atan2(alt_val, actual_standoff)))), 1)
+
+    return {
+        "target_lat": round(tlat, 6),
+        "target_lon": round(tlon, 6),
+        "standoff_lat": round(slat, 6),
+        "standoff_lon": round(slon, 6),
+        "alt_m": round(alt_val, 1),
+        "standoff_m": round(actual_standoff, 1),
+        "yaw_deg": yaw,
+        "gimbal_pitch_deg": gimbal_pitch,
+        "distance_from_home_m": round(dist_home, 1),
+    }
 
 
 def _is_finite_telemetry(telemetry):

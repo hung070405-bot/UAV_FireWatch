@@ -30,6 +30,11 @@
       </fog>
     </scene>
 
+    <atmosphere type="adiabatic">
+      <temperature>296.0</temperature>
+      <temperature_gradient>0.0065</temperature_gradient>
+    </atmosphere>
+
     <!-- Gia Lai / Tay Nguyen Vietnam forest coordinates -->
     <spherical_coordinates>
       <latitude_deg>14.160000</latitude_deg>
@@ -510,17 +515,101 @@
       <pose>18.00 22.00 2.18 0 0 0</pose>
       <link name="link">
         
+        <visual name="thermal_core_0_0">
+          <cast_shadows>false</cast_shadows>
+          <pose>-9.97 -9.21 0.52 0 0 0.680</pose>
+          <geometry><cylinder><radius>1.35</radius><length>0.40</length></cylinder></geometry>
+          <material>
+            <ambient>0.18 0.04 0.01 1</ambient>
+            <diffuse>0.26 0.07 0.02 1</diffuse>
+            <emissive>0.85 0.25 0.03 1</emissive>
+          </material>
+          <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal">
+            <temperature>860.0</temperature>
+          </plugin>
+        </visual>
+        <visual name="thermal_core_0_1">
+          <cast_shadows>false</cast_shadows>
+          <pose>-6.00 -6.00 0.65 0 0 0.680</pose>
+          <geometry><cylinder><radius>1.35</radius><length>0.40</length></cylinder></geometry>
+          <material>
+            <ambient>0.18 0.04 0.01 1</ambient>
+            <diffuse>0.26 0.07 0.02 1</diffuse>
+            <emissive>0.85 0.25 0.03 1</emissive>
+          </material>
+          <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal">
+            <temperature>860.0</temperature>
+          </plugin>
+        </visual>
+        <visual name="thermal_core_0_2">
+          <cast_shadows>false</cast_shadows>
+          <pose>-2.03 -2.79 0.48 0 0 0.680</pose>
+          <geometry><cylinder><radius>1.35</radius><length>0.40</length></cylinder></geometry>
+          <material>
+            <ambient>0.18 0.04 0.01 1</ambient>
+            <diffuse>0.26 0.07 0.02 1</diffuse>
+            <emissive>0.85 0.25 0.03 1</emissive>
+          </material>
+          <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal">
+            <temperature>860.0</temperature>
+          </plugin>
+        </visual>
         <visual name="burnt_log_0">
           <cast_shadows>false</cast_shadows>
           <pose>-6.00 -5.60 0.59 0 1.5708 0.830</pose>
           <geometry><cylinder><radius>0.21</radius><length>4.4</length></cylinder></geometry>
           <material><ambient>0.07 0.05 0.04 1</ambient><diffuse>0.11 0.08 0.06 1</diffuse></material>
+          <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal">
+            <temperature>620.0</temperature>
+          </plugin>
+        </visual>
+        <visual name="thermal_core_1_0">
+          <cast_shadows>false</cast_shadows>
+          <pose>2.91 1.94 0.11 0 0 0.920</pose>
+          <geometry><cylinder><radius>1.35</radius><length>0.40</length></cylinder></geometry>
+          <material>
+            <ambient>0.18 0.04 0.01 1</ambient>
+            <diffuse>0.26 0.07 0.02 1</diffuse>
+            <emissive>0.85 0.25 0.03 1</emissive>
+          </material>
+          <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal">
+            <temperature>860.0</temperature>
+          </plugin>
+        </visual>
+        <visual name="thermal_core_1_1">
+          <cast_shadows>false</cast_shadows>
+          <pose>6.00 6.00 -0.16 0 0 0.920</pose>
+          <geometry><cylinder><radius>1.35</radius><length>0.40</length></cylinder></geometry>
+          <material>
+            <ambient>0.18 0.04 0.01 1</ambient>
+            <diffuse>0.26 0.07 0.02 1</diffuse>
+            <emissive>0.85 0.25 0.03 1</emissive>
+          </material>
+          <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal">
+            <temperature>860.0</temperature>
+          </plugin>
+        </visual>
+        <visual name="thermal_core_1_2">
+          <cast_shadows>false</cast_shadows>
+          <pose>9.09 10.06 -0.38 0 0 0.920</pose>
+          <geometry><cylinder><radius>1.35</radius><length>0.40</length></cylinder></geometry>
+          <material>
+            <ambient>0.18 0.04 0.01 1</ambient>
+            <diffuse>0.26 0.07 0.02 1</diffuse>
+            <emissive>0.85 0.25 0.03 1</emissive>
+          </material>
+          <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal">
+            <temperature>860.0</temperature>
+          </plugin>
         </visual>
         <visual name="burnt_log_1">
           <cast_shadows>false</cast_shadows>
           <pose>6.00 6.40 -0.22 0 1.5708 1.070</pose>
           <geometry><cylinder><radius>0.21</radius><length>4.4</length></cylinder></geometry>
           <material><ambient>0.07 0.05 0.04 1</ambient><diffuse>0.11 0.08 0.06 1</diffuse></material>
+          <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal">
+            <temperature>620.0</temperature>
+          </plugin>
         </visual>
         
         <particle_emitter name="wildfire_alpha_flames_0_0" type="box">
@@ -732,11 +821,53 @@
       <pose>-16.00 34.00 1.16 0 0 0</pose>
       <link name="link">
         
+        <visual name="thermal_core_0_0">
+          <cast_shadows>false</cast_shadows>
+          <pose>4.40 -4.73 -0.06 0 0 2.320</pose>
+          <geometry><cylinder><radius>1.35</radius><length>0.40</length></cylinder></geometry>
+          <material>
+            <ambient>0.18 0.04 0.01 1</ambient>
+            <diffuse>0.26 0.07 0.02 1</diffuse>
+            <emissive>0.85 0.25 0.03 1</emissive>
+          </material>
+          <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal">
+            <temperature>860.0</temperature>
+          </plugin>
+        </visual>
+        <visual name="thermal_core_0_1">
+          <cast_shadows>false</cast_shadows>
+          <pose>0.00 0.00 0.26 0 0 2.320</pose>
+          <geometry><cylinder><radius>1.35</radius><length>0.40</length></cylinder></geometry>
+          <material>
+            <ambient>0.18 0.04 0.01 1</ambient>
+            <diffuse>0.26 0.07 0.02 1</diffuse>
+            <emissive>0.85 0.25 0.03 1</emissive>
+          </material>
+          <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal">
+            <temperature>860.0</temperature>
+          </plugin>
+        </visual>
+        <visual name="thermal_core_0_2">
+          <cast_shadows>false</cast_shadows>
+          <pose>-4.40 4.73 0.79 0 0 2.320</pose>
+          <geometry><cylinder><radius>1.35</radius><length>0.40</length></cylinder></geometry>
+          <material>
+            <ambient>0.18 0.04 0.01 1</ambient>
+            <diffuse>0.26 0.07 0.02 1</diffuse>
+            <emissive>0.85 0.25 0.03 1</emissive>
+          </material>
+          <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal">
+            <temperature>860.0</temperature>
+          </plugin>
+        </visual>
         <visual name="burnt_log_0">
           <cast_shadows>false</cast_shadows>
           <pose>0.00 0.40 0.20 0 1.5708 2.470</pose>
           <geometry><cylinder><radius>0.21</radius><length>4.4</length></cylinder></geometry>
           <material><ambient>0.07 0.05 0.04 1</ambient><diffuse>0.11 0.08 0.06 1</diffuse></material>
+          <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal">
+            <temperature>620.0</temperature>
+          </plugin>
         </visual>
         
         <particle_emitter name="wildfire_front_west_flames_0_0" type="box">
@@ -857,6 +988,22 @@
           <pose>0.2 0.1 0.18 0 1.5708 0.7</pose>
           <geometry><cylinder><radius>0.18</radius><length>2.60</length></cylinder></geometry>
           <material><ambient>0.07 0.05 0.04 1</ambient><diffuse>0.11 0.08 0.06 1</diffuse></material>
+          <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal">
+            <temperature>620.0</temperature>
+          </plugin>
+        </visual>
+        <visual name="thermal_core">
+          <cast_shadows>false</cast_shadows>
+          <pose>0.0 0.0 0.22 0 0 0</pose>
+          <geometry><cylinder><radius>1.05</radius><length>0.36</length></cylinder></geometry>
+          <material>
+            <ambient>0.18 0.04 0.01 1</ambient>
+            <diffuse>0.26 0.07 0.02 1</diffuse>
+            <emissive>0.85 0.25 0.03 1</emissive>
+          </material>
+          <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal">
+            <temperature>860.0</temperature>
+          </plugin>
         </visual>
         
         <particle_emitter name="spot_fire_1_flames" type="box">
@@ -929,6 +1076,22 @@
           <pose>0.2 0.1 0.18 0 1.5708 0.7</pose>
           <geometry><cylinder><radius>0.20</radius><length>2.86</length></cylinder></geometry>
           <material><ambient>0.07 0.05 0.04 1</ambient><diffuse>0.11 0.08 0.06 1</diffuse></material>
+          <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal">
+            <temperature>620.0</temperature>
+          </plugin>
+        </visual>
+        <visual name="thermal_core">
+          <cast_shadows>false</cast_shadows>
+          <pose>0.0 0.0 0.22 0 0 0</pose>
+          <geometry><cylinder><radius>1.16</radius><length>0.36</length></cylinder></geometry>
+          <material>
+            <ambient>0.18 0.04 0.01 1</ambient>
+            <diffuse>0.26 0.07 0.02 1</diffuse>
+            <emissive>0.85 0.25 0.03 1</emissive>
+          </material>
+          <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal">
+            <temperature>860.0</temperature>
+          </plugin>
         </visual>
         
         <particle_emitter name="spot_fire_2_flames" type="box">
@@ -1001,6 +1164,22 @@
           <pose>0.2 0.1 0.18 0 1.5708 0.7</pose>
           <geometry><cylinder><radius>0.18</radius><length>2.60</length></cylinder></geometry>
           <material><ambient>0.07 0.05 0.04 1</ambient><diffuse>0.11 0.08 0.06 1</diffuse></material>
+          <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal">
+            <temperature>620.0</temperature>
+          </plugin>
+        </visual>
+        <visual name="thermal_core">
+          <cast_shadows>false</cast_shadows>
+          <pose>0.0 0.0 0.22 0 0 0</pose>
+          <geometry><cylinder><radius>1.05</radius><length>0.36</length></cylinder></geometry>
+          <material>
+            <ambient>0.18 0.04 0.01 1</ambient>
+            <diffuse>0.26 0.07 0.02 1</diffuse>
+            <emissive>0.85 0.25 0.03 1</emissive>
+          </material>
+          <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal">
+            <temperature>860.0</temperature>
+          </plugin>
         </visual>
         
         <particle_emitter name="spot_fire_3_flames" type="box">

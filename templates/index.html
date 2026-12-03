@@ -71,13 +71,19 @@
           <img id="video" src="/api/stream" alt="Khung hình giám sát trực tiếp từ nguồn video hoặc UAV">
           <div class="video-footer">
             <span id="detectorLabel">Sẵn sàng kết nối</span>
+            <span id="thermalBadge" class="thermal-pill tabular" hidden>Đỉnh nhiệt: 0°C</span>
             <span id="sourceLabel" class="source-tag">Chưa kết nối</span>
             <span id="mediaTime" class="tabular">00:00</span>
           </div>
         </div>
 
         <div class="viewer-bar">
-          <span class="viewer-meta tabular">Tỉ lệ khung 16:9 · Cập nhật liên tục</span>
+          <div class="map-tools" role="group" aria-label="Chế độ hiển thị camera RGB và ảnh nhiệt">
+            <button type="button" class="map-btn view-mode-btn" data-view="rgb" aria-pressed="true">RGB</button>
+            <button type="button" class="map-btn view-mode-btn" data-view="thermal" aria-pressed="false">Ảnh nhiệt</button>
+            <button type="button" class="map-btn view-mode-btn" data-view="fusion" aria-pressed="false">Hợp nhất</button>
+            <button type="button" class="map-btn view-mode-btn" data-view="split" aria-pressed="false">Chia đôi</button>
+          </div>
           <label class="sound-toggle" for="sound">
             <input id="sound" name="sound" type="checkbox">
             <span>Phát âm báo khi có cảnh báo mới</span>
@@ -94,6 +100,7 @@
           <div class="map-tools">
             <button type="button" id="mapLayerToggle" class="map-btn" aria-pressed="false">Vệ tinh</button>
             <button type="button" id="mapFollowToggle" class="map-btn" aria-pressed="true">Theo dõi UAV</button>
+            <button type="button" id="mapResumePatrol" class="map-btn map-btn-accent" hidden>Quay lại tuần tra</button>
             <button type="button" id="mapClearPins" class="map-btn">Xóa ghim</button>
           </div>
         </div>
@@ -139,6 +146,7 @@
       </div>
       <div class="latest-actions">
         <button type="button" id="latestFocusMapBtn" class="secondary-inline" hidden>Xem trên bản đồ</button>
+        <button type="button" id="latestInspectBtn" class="secondary-inline" hidden>Điều UAV kiểm tra</button>
         <button type="button" id="latestConfirmBtn" class="triage-confirm">Duyệt đúng</button>
         <button type="button" id="latestFalseBtn" class="secondary-inline">Báo nhầm nhanh</button>
       </div>
